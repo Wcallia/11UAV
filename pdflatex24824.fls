@@ -1,0 +1,5 @@
+PWD D:/2research/2.王晓丛/11UAV
+INPUT d:/software/latex/texlive/2023/texmf.cnf
+INPUT d:/software/latex/texlive/2023/texmf-dist/web2c/texmf.cnf
+INPUT d:/software/latex/texlive/2023/texmf-var/web2c/pdftex/pdflatex.fmt
+INPUT modified_mobility_blockage_comcom.tex

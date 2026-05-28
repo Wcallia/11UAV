@@ -1,0 +1,93 @@
+\begin{thebibliography}{8}
+\expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\href}[2]{#2}
+\providecommand{\path}[1]{#1}
+\providecommand{\DOIprefix}{doi:}
+\providecommand{\ArXivprefix}{arXiv:}
+\providecommand{\URLprefix}{URL: }
+\providecommand{\Pubmedprefix}{pmid:}
+\providecommand{\doi}[1]{\href{http://dx.doi.org/#1}{\path{#1}}}
+\providecommand{\Pubmed}[1]{\href{pmid:#1}{\path{#1}}}
+\providecommand{\bibinfo}[2]{#2}
+\ifx\xfnm\relax \def\xfnm[#1]{\unskip,\space#1}\fi
+%Type = Article
+\bibitem[{Feng et~al.(2022)Feng, Han, Zhang, Yang, Liu and Guo}]{Feng2022}
+\bibinfo{author}{Feng, C.}, \bibinfo{author}{Han, P.}, \bibinfo{author}{Zhang,
+  X.}, \bibinfo{author}{Yang, B.}, \bibinfo{author}{Liu, Y.},
+  \bibinfo{author}{Guo, L.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{Computation offloading in mobile edge computing
+  networks: A survey}.
+\newblock \bibinfo{journal}{Journal of Network and Computer Applications}
+  \bibinfo{volume}{202}, \bibinfo{pages}{103366}.
+\newblock \DOIprefix\doi{10.1016/j.jnca.2022.103366}.
+%Type = Article
+\bibitem[{Hu et~al.(2019)Hu, Wong, Yang and Zheng}]{Hu2019}
+\bibinfo{author}{Hu, X.}, \bibinfo{author}{Wong, K.K.}, \bibinfo{author}{Yang,
+  K.}, \bibinfo{author}{Zheng, Z.}, \bibinfo{year}{2019}.
+\newblock \bibinfo{title}{Uav-assisted relaying and edge computing: Scheduling
+  and trajectory optimization}.
+\newblock \bibinfo{journal}{IEEE Transactions on Wireless Communications}
+  \bibinfo{volume}{18}, \bibinfo{pages}{4738--4752}.
+\newblock \DOIprefix\doi{10.1109/TWC.2019.2928539}.
+%Type = Article
+\bibitem[{Kondratyeva et~al.(2022)Kondratyeva, Ivanova, Begishev, Markova,
+  Mokrov, Gaidamaka and Samouylov}]{Kondratyeva2022}
+\bibinfo{author}{Kondratyeva, A.}, \bibinfo{author}{Ivanova, D.},
+  \bibinfo{author}{Begishev, V.}, \bibinfo{author}{Markova, E.},
+  \bibinfo{author}{Mokrov, E.}, \bibinfo{author}{Gaidamaka, Y.},
+  \bibinfo{author}{Samouylov, K.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{Characterization of dynamic blockage probability in
+  industrial millimeter wave 5g deployments}.
+\newblock \bibinfo{journal}{Future Internet} \bibinfo{volume}{14},
+  \bibinfo{pages}{193}.
+\newblock \DOIprefix\doi{10.3390/fi14070193}.
+%Type = Article
+\bibitem[{Mao et~al.(2017)Mao, You, Zhang, Huang and Letaief}]{Mao2017}
+\bibinfo{author}{Mao, Y.}, \bibinfo{author}{You, C.}, \bibinfo{author}{Zhang,
+  J.}, \bibinfo{author}{Huang, K.}, \bibinfo{author}{Letaief, K.B.},
+  \bibinfo{year}{2017}.
+\newblock \bibinfo{title}{A survey on mobile edge computing: The communication
+  perspective}.
+\newblock \bibinfo{journal}{IEEE Communications Surveys \& Tutorials}
+  \bibinfo{volume}{19}, \bibinfo{pages}{2322--2358}.
+\newblock \DOIprefix\doi{10.1109/COMST.2017.2745201}.
+%Type = Article
+\bibitem[{Singh et~al.(2023)Singh, Sukapuram and Chakraborty}]{Singh2023}
+\bibinfo{author}{Singh, R.}, \bibinfo{author}{Sukapuram, R.},
+  \bibinfo{author}{Chakraborty, S.}, \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{A survey of mobility-aware multi-access edge
+  computing: Challenges, use cases and future directions}.
+\newblock \bibinfo{journal}{Ad Hoc Networks} \bibinfo{volume}{140},
+  \bibinfo{pages}{103044}.
+\newblock \DOIprefix\doi{10.1016/j.adhoc.2022.103044}.
+%Type = Article
+\bibitem[{Zeng et~al.(2016)Zeng, Zhang and Lim}]{Zeng2016}
+\bibinfo{author}{Zeng, Y.}, \bibinfo{author}{Zhang, R.}, \bibinfo{author}{Lim,
+  T.J.}, \bibinfo{year}{2016}.
+\newblock \bibinfo{title}{Wireless communications with unmanned aerial
+  vehicles: Opportunities and challenges}.
+\newblock \bibinfo{journal}{IEEE Communications Magazine} \bibinfo{volume}{54},
+  \bibinfo{pages}{36--42}.
+\newblock \DOIprefix\doi{10.1109/MCOM.2016.7470933}.
+%Type = Article
+\bibitem[{Zhao et~al.(2021)Zhao, Xu, Zhao, Qiao and Huang}]{Zhao2021}
+\bibinfo{author}{Zhao, G.}, \bibinfo{author}{Xu, H.}, \bibinfo{author}{Zhao,
+  Y.}, \bibinfo{author}{Qiao, C.}, \bibinfo{author}{Huang, L.},
+  \bibinfo{year}{2021}.
+\newblock \bibinfo{title}{Offloading tasks with dependency and service caching
+  in mobile edge computing}.
+\newblock \bibinfo{journal}{IEEE Transactions on Parallel and Distributed
+  Systems} \bibinfo{volume}{32}, \bibinfo{pages}{2777--2792}.
+\newblock \DOIprefix\doi{10.1109/TPDS.2021.3076687}.
+%Type = Inproceedings
+\bibitem[{Zhou et~al.(2022)Zhou, Wu, Tan and Zhang}]{Zhou2022}
+\bibinfo{author}{Zhou, R.}, \bibinfo{author}{Wu, X.}, \bibinfo{author}{Tan,
+  H.}, \bibinfo{author}{Zhang, R.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{Two time-scale joint service caching and task
+  offloading for uav-assisted mobile edge computing}, in:
+  \bibinfo{booktitle}{IEEE INFOCOM 2022 - IEEE Conference on Computer
+  Communications}, pp. \bibinfo{pages}{1189--1198}.
+\newblock \DOIprefix\doi{10.1109/INFOCOM48880.2022.9796714}.
+
+\end{thebibliography}

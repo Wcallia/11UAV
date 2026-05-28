@@ -1,0 +1,47 @@
+This is BibTeX, Version 0.99d (TeX Live 2023)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: modified_mobility_blockage_comcom.aux
+The style file: cas-model2-names.bst
+Database file #1: references.bib
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+You've used 19 entries,
+            2990 wiz_defined-function locations,
+            889 strings with 11659 characters,
+and the built_in function-call counts, 15366 in all, are:
+= -- 1138
+> -- 758
+< -- 4
++ -- 303
+- -- 270
+* -- 1820
+:= -- 2227
+add.period$ -- 70
+call.type$ -- 19
+change.case$ -- 185
+chr.to.int$ -- 19
+cite$ -- 19
+duplicate$ -- 1056
+empty$ -- 1011
+format.name$ -- 329
+if$ -- 2811
+int.to.chr$ -- 1
+int.to.str$ -- 1
+missing$ -- 222
+newline$ -- 123
+num.names$ -- 76
+pop$ -- 356
+preamble$ -- 1
+purify$ -- 166
+quote$ -- 0
+skip$ -- 300
+stack$ -- 0
+substring$ -- 651
+swap$ -- 858
+text.length$ -- 3
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 171
+warning$ -- 0
+while$ -- 89
+width$ -- 0
+write$ -- 309

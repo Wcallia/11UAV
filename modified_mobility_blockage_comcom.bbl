@@ -1,0 +1,203 @@
+\begin{thebibliography}{19}
+\expandafter\ifx\csname natexlab\endcsname\relax\def\natexlab#1{#1}\fi
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\href}[2]{#2}
+\providecommand{\path}[1]{#1}
+\providecommand{\DOIprefix}{doi:}
+\providecommand{\ArXivprefix}{arXiv:}
+\providecommand{\URLprefix}{URL: }
+\providecommand{\Pubmedprefix}{pmid:}
+\providecommand{\doi}[1]{\href{http://dx.doi.org/#1}{\path{#1}}}
+\providecommand{\Pubmed}[1]{\href{pmid:#1}{\path{#1}}}
+\providecommand{\bibinfo}[2]{#2}
+\ifx\xfnm\relax \def\xfnm[#1]{\unskip,\space#1}\fi
+%Type = Article
+\bibitem[{{Aarti} et~al.(2025){Aarti}, Gowroju and
+  Ansarullah}]{Aarti2025SixGIoTReview}
+\bibinfo{author}{{Aarti}}, \bibinfo{author}{Gowroju, S.},
+  \bibinfo{author}{Ansarullah, S.I.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{A comprehensive review of developments and challenges
+  in the 6g internet of things}.
+\newblock \bibinfo{journal}{Discover Networks} \bibinfo{volume}{1}.
+\newblock \DOIprefix\doi{10.1007/s44354-025-00013-y}.
+%Type = Article
+\bibitem[{Badoi et~al.(2026)Badoi, {\c{C}}etin and
+  {\c{C}}etin}]{Badoi2026Industry5IIoT6GISAC}
+\bibinfo{author}{Badoi, C.I.}, \bibinfo{author}{{\c{C}}etin, B.K.},
+  \bibinfo{author}{{\c{C}}etin, K.}, \bibinfo{year}{2026}.
+\newblock \bibinfo{title}{Information integration for industry 5.0: A review of
+  iiot--edge--cloud architectures with 6g/isac capabilities}.
+\newblock \bibinfo{journal}{Journal of Industrial Information Integration}
+  \bibinfo{volume}{52}, \bibinfo{pages}{101117}.
+\newblock \DOIprefix\doi{10.1016/j.jii.2026.101117}.
+%Type = Article
+\bibitem[{Chen et~al.(2025)Chen, Zhang, Xiong, Tang and
+  Jiang}]{Chen2025AircraftAssemblyGAT}
+\bibinfo{author}{Chen, B.}, \bibinfo{author}{Zhang, J.},
+  \bibinfo{author}{Xiong, J.}, \bibinfo{author}{Tang, W.},
+  \bibinfo{author}{Jiang, S.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{An explainable multi-layer graph attention network
+  for product completion time prediction in aircraft final assembly lines}.
+\newblock \bibinfo{journal}{Journal of Manufacturing Systems}
+  \bibinfo{volume}{80}, \bibinfo{pages}{1053--1071}.
+%Type = Inproceedings
+\bibitem[{Danger et~al.(2025)Danger, Arendt, Schippers, B{\"o}cker, Beckmann,
+  Schmitt and Wietfeld}]{Danger2025Industrial6GMmWaveMobility}
+\bibinfo{author}{Danger, M.}, \bibinfo{author}{Arendt, C.},
+  \bibinfo{author}{Schippers, H.}, \bibinfo{author}{B{\"o}cker, S.},
+  \bibinfo{author}{Beckmann, N.}, \bibinfo{author}{Schmitt, R.H.},
+  \bibinfo{author}{Wietfeld, C.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{6g industrial networks: Mobility-centric evaluation
+  of multi-cell mmwave systems}, in: \bibinfo{booktitle}{2025 IEEE 101st
+  Vehicular Technology Conference (VTC2025-Spring)}, pp. \bibinfo{pages}{1--7}.
+\newblock \DOIprefix\doi{10.1109/VTC2025-Spring65109.2025.11174718}.
+%Type = Article
+\bibitem[{Feng et~al.(2022)Feng, Han, Zhang, Yang, Liu and Guo}]{Feng2022}
+\bibinfo{author}{Feng, C.}, \bibinfo{author}{Han, P.}, \bibinfo{author}{Zhang,
+  X.}, \bibinfo{author}{Yang, B.}, \bibinfo{author}{Liu, Y.},
+  \bibinfo{author}{Guo, L.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{Computation offloading in mobile edge computing
+  networks: A survey}.
+\newblock \bibinfo{journal}{Journal of Network and Computer Applications}
+  \bibinfo{volume}{202}, \bibinfo{pages}{103366}.
+\newblock \DOIprefix\doi{10.1016/j.jnca.2022.103366}.
+%Type = Article
+\bibitem[{Hu et~al.(2019)Hu, Wong, Yang and Zheng}]{Hu2019}
+\bibinfo{author}{Hu, X.}, \bibinfo{author}{Wong, K.K.}, \bibinfo{author}{Yang,
+  K.}, \bibinfo{author}{Zheng, Z.}, \bibinfo{year}{2019}.
+\newblock \bibinfo{title}{Uav-assisted relaying and edge computing: Scheduling
+  and trajectory optimization}.
+\newblock \bibinfo{journal}{IEEE Transactions on Wireless Communications}
+  \bibinfo{volume}{18}, \bibinfo{pages}{4738--4752}.
+\newblock \DOIprefix\doi{10.1109/TWC.2019.2928539}.
+%Type = Article
+\bibitem[{Kondratyeva et~al.(2022)Kondratyeva, Ivanova, Begishev, Markova,
+  Mokrov, Gaidamaka and Samouylov}]{Kondratyeva2022}
+\bibinfo{author}{Kondratyeva, A.}, \bibinfo{author}{Ivanova, D.},
+  \bibinfo{author}{Begishev, V.}, \bibinfo{author}{Markova, E.},
+  \bibinfo{author}{Mokrov, E.}, \bibinfo{author}{Gaidamaka, Y.},
+  \bibinfo{author}{Samouylov, K.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{Characterization of dynamic blockage probability in
+  industrial millimeter wave 5g deployments}.
+\newblock \bibinfo{journal}{Future Internet} \bibinfo{volume}{14},
+  \bibinfo{pages}{193}.
+\newblock \DOIprefix\doi{10.3390/fi14070193}.
+%Type = Article
+\bibitem[{Koprov and Starly(2025)}]{Koprov2025IndustrialMetaverseIIoT}
+\bibinfo{author}{Koprov, P.}, \bibinfo{author}{Starly, B.},
+  \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{Industrial metaverse meets iiot: Low-code platforms
+  for machine-to-machine and human-to-machine integration}.
+\newblock \bibinfo{journal}{Manufacturing Letters} \bibinfo{volume}{44},
+  \bibinfo{pages}{1254--1265}.
+\newblock \DOIprefix\doi{10.1016/j.mfglet.2025.06.145}.
+%Type = Article
+\bibitem[{Kumar et~al.(2025)Kumar, Lov{\'e}n, Arshad, Pirttikangas and
+  Tarkoma}]{Kumar2025IndustrialMetaverseDataFabric}
+\bibinfo{author}{Kumar, A.}, \bibinfo{author}{Lov{\'e}n, L.},
+  \bibinfo{author}{Arshad, M.T.}, \bibinfo{author}{Pirttikangas, S.},
+  \bibinfo{author}{Tarkoma, S.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{Towards a data fabric framework for industrial
+  metaverse integration}.
+\newblock \bibinfo{journal}{Sustainable Computing: Informatics and Systems}
+  \bibinfo{volume}{47}, \bibinfo{pages}{101132}.
+\newblock \DOIprefix\doi{10.1016/j.suscom.2025.101132}.
+%Type = Article
+\bibitem[{Li et~al.(2023)Li, Liu, Zhang, Zhang, Gao, Chen and
+  Ji}]{Li2023AircraftDigitalTwin}
+\bibinfo{author}{Li, Y.}, \bibinfo{author}{Liu, W.}, \bibinfo{author}{Zhang,
+  Y.}, \bibinfo{author}{Zhang, W.}, \bibinfo{author}{Gao, C.},
+  \bibinfo{author}{Chen, Q.}, \bibinfo{author}{Ji, Y.}, \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{Interactive real-time monitoring and information
+  traceability for complex aircraft assembly field based on digital twin}.
+\newblock \bibinfo{journal}{IEEE Transactions on Industrial Informatics}
+  \bibinfo{volume}{19}, \bibinfo{pages}{9745--9756}.
+%Type = Article
+\bibitem[{Mao et~al.(2017)Mao, You, Zhang, Huang and Letaief}]{Mao2017}
+\bibinfo{author}{Mao, Y.}, \bibinfo{author}{You, C.}, \bibinfo{author}{Zhang,
+  J.}, \bibinfo{author}{Huang, K.}, \bibinfo{author}{Letaief, K.B.},
+  \bibinfo{year}{2017}.
+\newblock \bibinfo{title}{A survey on mobile edge computing: The communication
+  perspective}.
+\newblock \bibinfo{journal}{IEEE Communications Surveys \& Tutorials}
+  \bibinfo{volume}{19}, \bibinfo{pages}{2322--2358}.
+\newblock \DOIprefix\doi{10.1109/COMST.2017.2745201}.
+%Type = Inproceedings
+\bibitem[{Shen et~al.(2023)Shen, Feng, Xu, Zhang, Wang, Wang and
+  Leung}]{Shen2023HolisticQoS}
+\bibinfo{author}{Shen, S.}, \bibinfo{author}{Feng, Y.}, \bibinfo{author}{Xu,
+  M.}, \bibinfo{author}{Zhang, C.}, \bibinfo{author}{Wang, X.},
+  \bibinfo{author}{Wang, W.}, \bibinfo{author}{Leung, V.C.M.},
+  \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{A holistic qos view of crowdsourced edge cloud
+  platform}, in: \bibinfo{booktitle}{2023 IEEE/ACM 31st International Symposium
+  on Quality of Service (IWQoS)}, pp. \bibinfo{pages}{1--10}.
+%Type = Article
+\bibitem[{Shome et~al.(2025)Shome, Das, Das and Pal}]{Shome2025THz6GReview}
+\bibinfo{author}{Shome, S.}, \bibinfo{author}{Das, S.}, \bibinfo{author}{Das,
+  S.}, \bibinfo{author}{Pal, D.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{An extensive review of thz communication in 6g:
+  Facilitating technologies with edge computing and native ai}.
+\newblock \bibinfo{journal}{Franklin Open} \bibinfo{volume}{13},
+  \bibinfo{pages}{100434}.
+\newblock \DOIprefix\doi{10.1016/j.fraope.2025.100434}.
+%Type = Article
+\bibitem[{Singh et~al.(2023)Singh, Sukapuram and Chakraborty}]{Singh2023}
+\bibinfo{author}{Singh, R.}, \bibinfo{author}{Sukapuram, R.},
+  \bibinfo{author}{Chakraborty, S.}, \bibinfo{year}{2023}.
+\newblock \bibinfo{title}{A survey of mobility-aware multi-access edge
+  computing: Challenges, use cases and future directions}.
+\newblock \bibinfo{journal}{Ad Hoc Networks} \bibinfo{volume}{140},
+  \bibinfo{pages}{103044}.
+\newblock \DOIprefix\doi{10.1016/j.adhoc.2022.103044}.
+%Type = Article
+\bibitem[{Yang et~al.(2025)Yang, Yue, Yuan, Shen and Huang}]{Yang2025WbgmIc}
+\bibinfo{author}{Yang, S.}, \bibinfo{author}{Yue, G.}, \bibinfo{author}{Yuan,
+  W.}, \bibinfo{author}{Shen, B.}, \bibinfo{author}{Huang, X.},
+  \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{Wbgm-ic: Joint uplink--downlink resource optimization
+  for many-to-many d2d sharing in 6g networks}.
+\newblock \bibinfo{journal}{Physical Communication} \bibinfo{volume}{73},
+  \bibinfo{pages}{102873}.
+\newblock \DOIprefix\doi{10.1016/j.phycom.2025.102873}.
+%Type = Article
+\bibitem[{Zeng et~al.(2016)Zeng, Zhang and Lim}]{Zeng2016}
+\bibinfo{author}{Zeng, Y.}, \bibinfo{author}{Zhang, R.}, \bibinfo{author}{Lim,
+  T.J.}, \bibinfo{year}{2016}.
+\newblock \bibinfo{title}{Wireless communications with unmanned aerial
+  vehicles: Opportunities and challenges}.
+\newblock \bibinfo{journal}{IEEE Communications Magazine} \bibinfo{volume}{54},
+  \bibinfo{pages}{36--42}.
+\newblock \DOIprefix\doi{10.1109/MCOM.2016.7470933}.
+%Type = Article
+\bibitem[{Zeydan et~al.(2025)Zeydan, Arslan, Turk, Hewa and
+  Liyanage}]{Zeydan2025MobileCommsIndustrialAutomation}
+\bibinfo{author}{Zeydan, E.}, \bibinfo{author}{Arslan, S.S.},
+  \bibinfo{author}{Turk, Y.}, \bibinfo{author}{Hewa, T.},
+  \bibinfo{author}{Liyanage, M.}, \bibinfo{year}{2025}.
+\newblock \bibinfo{title}{The role of mobile communications for industrial
+  automation: Architecture, applications and challenges}.
+\newblock \bibinfo{journal}{IEEE Open Journal of the Communications Society}
+  \bibinfo{volume}{6}, \bibinfo{pages}{6808--6841}.
+\newblock \DOIprefix\doi{10.1109/OJCOMS.2025.3595403}.
+%Type = Article
+\bibitem[{Zhao et~al.(2021)Zhao, Xu, Zhao, Qiao and Huang}]{Zhao2021}
+\bibinfo{author}{Zhao, G.}, \bibinfo{author}{Xu, H.}, \bibinfo{author}{Zhao,
+  Y.}, \bibinfo{author}{Qiao, C.}, \bibinfo{author}{Huang, L.},
+  \bibinfo{year}{2021}.
+\newblock \bibinfo{title}{Offloading tasks with dependency and service caching
+  in mobile edge computing}.
+\newblock \bibinfo{journal}{IEEE Transactions on Parallel and Distributed
+  Systems} \bibinfo{volume}{32}, \bibinfo{pages}{2777--2792}.
+\newblock \DOIprefix\doi{10.1109/TPDS.2021.3076687}.
+%Type = Inproceedings
+\bibitem[{Zhou et~al.(2022)Zhou, Wu, Tan and Zhang}]{Zhou2022}
+\bibinfo{author}{Zhou, R.}, \bibinfo{author}{Wu, X.}, \bibinfo{author}{Tan,
+  H.}, \bibinfo{author}{Zhang, R.}, \bibinfo{year}{2022}.
+\newblock \bibinfo{title}{Two time-scale joint service caching and task
+  offloading for uav-assisted mobile edge computing}, in:
+  \bibinfo{booktitle}{IEEE INFOCOM 2022 - IEEE Conference on Computer
+  Communications}, pp. \bibinfo{pages}{1189--1198}.
+\newblock \DOIprefix\doi{10.1109/INFOCOM48880.2022.9796714}.
+
+\end{thebibliography}

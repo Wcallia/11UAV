@@ -1,0 +1,3 @@
+[submodule "external/MeasurementBasedModelingGenerators"]
+	path = external/MeasurementBasedModelingGenerators
+	url = https://github.com/fwyc0573/MeasurementBasedModelingGenerators.git

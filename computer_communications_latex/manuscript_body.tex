@@ -1,0 +1,476 @@
+\section{Introduction}\label{introduction}
+
+Industrial communication networks are evolving toward edge-assisted intelligent systems, where sensing terminals, mobile platforms, robotic devices, and edge gateways collaborate to support real-time monitoring, visual inspection, quality analysis, and process-state synchronization. By deploying edge gateways close to industrial terminals, computation-intensive tasks can be processed with lower latency than cloud-only solutions. This paradigm is particularly important for industrial scenarios where task results must be returned within strict deadlines.
+
+A common assumption in existing edge offloading and collaborative scheduling studies is that terminal-to-edge links are available when offloading decisions are made. Link dynamics are usually represented by time-varying data rates, signal-to-noise ratios, or channel gains. Under this assumption, the scheduler mainly determines whether a task should be executed locally or offloaded to a suitable edge gateway. However, this assumption can be overly optimistic in industrial communication networks. Metallic structures, large equipment, mobile platforms, and temporary obstacles can cause intermittent blockage between terminals and gateways. In such cases, the main bottleneck is not only limited computing resources or low transmission rates, but also the temporary absence of a feasible offloading path.
+
+This observation motivates a different scheduling perspective. When terminal-gateway connectivity is intermittent, task execution may fail before computation starts. Therefore, communication reachability should be treated as an explicit scheduling constraint rather than a background channel parameter. In addition to optimizing delay, workload, and energy consumption, the scheduler must determine whether a feasible direct or assisted communication path can be established before the task deadline.
+
+Unmanned aerial vehicles (UAVs) provide a flexible way to support temporary connectivity restoration. Compared with fixed relays, a UAV can reposition itself according to time-varying blockage and task distributions. In this paper, the UAV is not considered as a replacement for ground edge gateways. Instead, it serves as a mobile relay and temporary cache. When direct terminal-gateway links are unavailable, a UAV may relay task data from terminals to gateways. When immediate forwarding is infeasible but the task still has remaining slack time, the UAV may temporarily cache the task and forward it once a feasible path becomes available.
+
+However, directly optimizing UAV assistance, task offloading, caching, gateway assignment, and deadline satisfaction leads to a coupled mixed-integer scheduling problem. Such a monolithic formulation is difficult to solve online, especially when industrial tasks arrive dynamically and link states change rapidly. To address this challenge, we propose an intermittent-connectivity-aware UAV relay and caching framework for reliable edge task scheduling. The framework follows a structured design: a connectivity-risk evaluation module identifies terminals that are likely to suffer from link interruption, while a deadline-aware scheduling module determines whether each task should be directly offloaded, relayed through the UAV, cached at the UAV, locally executed, or dropped.
+
+The main contributions of this paper are summarized as follows:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  We identify intermittent terminal-gateway connectivity as a critical source of task failure in industrial communication networks and explicitly model link reachability as a task scheduling constraint.
+\item
+  We introduce a UAV relay-and-cache-assisted connectivity restoration mechanism, where the UAV supports task forwarding and temporary storage when direct offloading paths are unavailable.
+\item
+  We formulate a deadline-constrained reliable edge task scheduling problem that jointly considers task priority, link availability, gateway workload, UAV relay feasibility, cache capacity, and energy cost.
+\item
+  We propose a structured real-time scheduling framework that decouples connectivity-risk-aware UAV assistance from fast task-level offloading, relay, caching, and local execution decisions.
+\item
+  We design a simulation methodology to evaluate the proposed framework under different blockage intensities, terminal densities, UAV cache capacities, and task deadline requirements.
+\end{enumerate}
+
+The remainder of this paper is organized as follows. Section 2 reviews related work. Section 3 presents the system model and problem formulation. Section 4 introduces the proposed algorithm. Section 5 describes the simulation setup and evaluation metrics. Section 6 discusses expected experimental analysis. Section 7 concludes the paper.
+
+\section{Related Work}\label{related-work}
+
+\subsection{Edge Task Offloading in Industrial Communication Networks}\label{edge-task-offloading-in-industrial-communication-networks}
+
+Edge task offloading has been widely studied to support latency-sensitive industrial applications. Existing studies typically optimize local execution, edge offloading, computation resource allocation, and workload balancing under communication and computation constraints. These works provide effective methods for reducing task delay and energy consumption. Nevertheless, many of them assume that a terminal can access an edge gateway whenever offloading is selected. Even when wireless channel variations are considered, the link is usually modeled as a rate-varying channel rather than an intermittently unavailable path. This paper focuses on the latter case, where the absence of a feasible offloading path may directly cause deadline violations.
+
+\subsection{UAV-Assisted Communication and Edge Computing}\label{uav-assisted-communication-and-edge-computing}
+
+UAVs have been used as aerial base stations, mobile relays, data collectors, and edge computing nodes. Existing UAV-assisted edge computing studies often exploit UAV mobility to improve coverage, reduce transmission distance, and provide additional computing resources. Some works jointly optimize UAV trajectories, task offloading, and resource allocation. However, in industrial communication networks, UAVs may be more suitable as auxiliary relay/cache nodes rather than unrestricted flying edge servers. This paper therefore emphasizes UAV-assisted connectivity restoration under intermittent terminal-gateway links.
+
+\subsection{Reliable Scheduling under Intermittent Connectivity}\label{reliable-scheduling-under-intermittent-connectivity}
+
+Intermittent connectivity has been considered in delay-tolerant networking, mobile ad hoc networking, and disruption-aware communication. However, these studies often focus on data delivery reliability rather than deadline-constrained edge task execution. Industrial task scheduling requires not only successful data transfer, but also timely computation at gateways and result delivery before deadlines. This paper bridges this gap by jointly considering path reachability, relay/caching decisions, gateway workload, and task deadlines.
+
+\subsection{Research Gap}\label{research-gap}
+
+The above studies leave a gap in reliable edge task scheduling under intermittent industrial connectivity. Existing edge offloading works often assume available terminal-gateway links; UAV-assisted MEC works mainly focus on coverage or aerial computing; disruption-aware networking works do not fully address deadline-constrained edge task execution. This paper addresses this gap by introducing UAV relay and caching into intermittent-connectivity-aware edge task scheduling.
+
+\section{System Model and Problem Formulation}\label{system-model-and-problem-formulation}
+
+This section develops an implementation-ready model for intermittent-connectivity-aware task scheduling. For each newly generated industrial task, the scheduler determines whether it should use a direct gateway path, UAV relay, UAV-assisted caching, local execution, or be dropped. Communication reachability, cache availability, computation workload, deadline feasibility, and UAV energy are therefore modeled as coupled parts of the same decision process.
+
+\subsection{Network and Task State}\label{network-and-task-state}
+
+We consider an industrial communication network with a set of terminals \(\mathcal{N}=\{1,2,\ldots,N\}\), a set of edge gateways \(\mathcal{G}=\{1,2,\ldots,G\}\), and one UAV. The notation can be extended to multiple UAVs by using the UAV index \(u\). Time is divided into slots \(t\in\{1,2,\ldots,T\}\) with slot duration \(\Delta t\). At the beginning of each slot, the scheduler observes terminal positions, gateway workloads, direct and UAV-assisted link states, the UAV position, the UAV residual energy, and the UAV cache occupancy.
+
+A task generated by terminal \(n\) at slot \(t\) is represented as
+\[
+\mathcal{K}_{n,t}=\{D_{n,t}, C_{n,t}, T_{n,t}, \rho_{n,t}, \phi_{n,t}\},
+\]
+where \(D_{n,t}\) is the input data size, \(C_{n,t}\) is the required CPU cycles, \(T_{n,t}\) is the deadline, \(\rho_{n,t}\) is the task priority, and \(\phi_{n,t}\) is the task type. This representation keeps the model independent of a specific industrial application while still capturing the properties that determine whether a sensing, inspection, monitoring, or synchronization task can be completed before its deadline.
+
+\subsection{Connectivity-Aware Service Modes}\label{connectivity-aware-service-modes}
+
+The key difference from conventional offloading models is that an offloading option is valid only when a feasible communication path exists. For any transmitter--receiver pair \((i,j)\), the achievable rate used in the simulation is
+\begin{equation}
+R_{i,j}(t)=B_{i,j}\log_2\left(1+\frac{P_i h_{i,j}(t)}{N_0B_{i,j}}\right),
+\end{equation}
+where \(B_{i,j}\) is the link bandwidth, \(P_i\) is the transmit power, \(N_0\) is the noise power spectral density, and \(h_{i,j}(t)\) is the channel gain. A simple blockage-aware channel gain is
+\begin{equation}
+h_{i,j}(t)=\beta_0 d_{i,j}(t)^{-\alpha_{\ell_{i,j}(t)}}\chi_{\ell_{i,j}(t)},
+\end{equation}
+where \(d_{i,j}(t)\) is the Euclidean distance, \(\beta_0\) is the reference gain, \(\ell_{i,j}(t)\in\{\mathrm{LoS},\mathrm{NLoS}\}\) is the link state, \(\alpha_{\ell}\) is the path-loss exponent, and \(\chi_{\ell}\) is an additional attenuation factor. In the simulation, \(\ell_{i,j}(t)\) is generated by geometry-based blockage and then updated by a two-state Markov process with transition probabilities \(p_{\mathrm{LB}}\) and \(p_{\mathrm{BL}}\).
+
+For a terminal--gateway pair \((n,g)\), the direct-link availability is denoted by
+\[
+a_{n,g}(t)\in\{0,1\},
+\]
+where \(a_{n,g}(t)=1\) means that terminal \(n\) can directly reach gateway \(g\) at slot \(t\). A general reachability model is
+\[
+a_{n,g}(t)=\mathbb{I}\left(\mathrm{LoS}_{n,g}(t)=1,\ R_{n,g}(t)\geq R^{\min}\right),
+\]
+where \(R^{\min}\) is the minimum transmission rate required for stable offloading.
+
+When no direct gateway path is usable, the UAV may provide an assisted path. The relay feasibility between terminal \(n\), UAV \(u\), and gateway \(g\) is
+\[
+b_{n,u,g}(t)=\mathbb{I}\left(R_{n,u}(t)\geq R^{\min},\ R_{u,g}(t)\geq R^{\min}\right).
+\]
+Thus, direct offloading depends on \(a_{n,g}(t)\), relay offloading depends on \(b_{n,u,g}(t)\), and UAV caching is considered when the terminal can upload the task to the UAV but immediate forwarding to a gateway is not deadline-feasible. The UAV cache state is
+\[
+S_u(t)=\sum_{k\in\mathcal{Q}_u(t)}D_k,
+\]
+where \(\mathcal{Q}_u(t)\) is the set of tasks currently cached at the UAV. Cache admission is allowed only if
+\[
+S_u(t)+\sum_n x_{n,u,t}^{cache}D_{n,t}\leq S_u^{\max},
+\]
+where \(x_{n,u,t}^{cache}\) indicates whether task \(\mathcal{K}_{n,t}\) is admitted into the UAV cache and \(S_u^{\max}\) is the cache capacity. Cached tasks are stored in earliest-deadline-first order, with priority \(\rho_{n,t}\) used to break ties. A cached task is forwarded in a later slot \(t'\) only if the UAV--gateway path becomes available and the remaining deadline is sufficient for forwarding, gateway queueing, and computation.
+
+\subsection{Delay, Resource, and Energy Accounting}\label{delay-resource-and-energy-accounting}
+
+For gateway execution, the computation time of task \(\mathcal{K}_{n,t}\) at gateway \(g\) is
+\[
+\tau_{n,g,t}^{cmp}=\frac{C_{n,t}}{f_{n,g,t}},
+\]
+where \(f_{n,g,t}\) is the CPU resource allocated by gateway \(g\). Gateway resources satisfy
+\[
+\sum_n f_{n,g,t}\leq F_g^{\max},\quad \forall g,t,
+\]
+and \(q_{g,t}\) denotes the gateway queueing delay. In the simulation, each gateway serves accepted tasks in earliest-deadline-first order. For online delay estimation, the CPU share of a candidate task is approximated by
+\begin{equation}
+\hat f_{n,g,t}=\frac{F_g^{\max}}{Q_g(t)+1},
+\end{equation}
+where \(Q_g(t)\) is the number of tasks already queued at gateway \(g\).
+
+The end-to-end delay depends on the selected service mode. Direct offloading, UAV relay, and UAV caching have delays
+\begin{align}
+\tau_{n,g,t}^{dir}
+&=\frac{D_{n,t}}{R_{n,g}(t)}+q_{g,t}+\frac{C_{n,t}}{f_{n,g,t}},\\
+\tau_{n,u,g,t}^{rel}
+&=\frac{D_{n,t}}{R_{n,u}(t)}
++\frac{D_{n,t}}{R_{u,g}(t)}
++q_{g,t}+\frac{C_{n,t}}{f_{n,g,t}},\\
+\tau_{n,u,g,t}^{cache}
+&=\frac{D_{n,t}}{R_{n,u}(t)}
++w_{u,g}(t)
++\frac{D_{n,t}}{R_{u,g}(t')}
++q_{g,t'}\\
+&\quad +\frac{C_{n,t}}{f_{n,g,t'}},
+\end{align}
+where \(w_{u,g}(t)\) is the waiting time before a feasible UAV--gateway forwarding opportunity appears. Local execution is computed as
+\begin{equation}
+\tau_{n,t}^{loc}=\frac{C_{n,t}}{f_n^{loc}},
+\end{equation}
+where \(f_n^{loc}\) is the local CPU frequency of terminal \(n\). For a given decision, the total delay \(\tau_{n,t}^{total}\) is the delay of the selected mode.
+
+The UAV energy budget couples communication assistance with mobility and storage:
+\begin{equation}
+E_u(t)=e_u^{fly}\|\mathbf{p}_u(t+1)-\mathbf{p}_u(t)\|
++P_u^{tx}T_u^{tx}(t)+e_u^{store}S_u(t)\Delta t,
+\end{equation}
+where \(e_u^{fly}\) is the movement energy coefficient, \(\mathbf{p}_u(t)\) is the UAV position, \(P_u^{tx}\) is the UAV transmit power, \(T_u^{tx}(t)\) is the UAV forwarding airtime, and \(e_u^{store}\) is the cache storage energy coefficient. The residual energy satisfies
+\[
+E_u^{remain}(t)\geq E_u^{min},\quad \forall u,t.
+\]
+This constraint prevents the scheduler from improving short-term task completion by exhausting the UAV below its required reserve energy. The relay and cache costs in the objective are defined as normalized overhead terms:
+\begin{align}
+C_u^{rel}(t)
+&=\sum_{n,g}x_{n,u,g,t}^{rel}
+\left(\frac{D_{n,t}}{R_{n,u}(t)}+\frac{D_{n,t}}{R_{u,g}(t)}\right),\\
+C_u^{cache}(t)
+&=\frac{S_u(t)}{S_u^{\max}}.
+\end{align}
+
+\subsection{Reliable Scheduling Problem}\label{reliable-scheduling-problem}
+
+For each task, the scheduler selects one of five mutually exclusive actions: local execution, direct offloading, UAV relay offloading, UAV caching, or dropping. The binary variables are
+\[
+x_{n,t}^{loc},\quad x_{n,g,t}^{dir},\quad
+x_{n,u,g,t}^{rel},\quad x_{n,u,t}^{cache},\quad
+x_{n,t}^{drop}\in\{0,1\}.
+\]
+Each task must be assigned to exactly one mode:
+\begin{equation}
+\begin{aligned}
+x_{n,t}^{loc}+x_{n,t}^{drop}
++\sum_g x_{n,g,t}^{dir}
++\sum_{u,g}x_{n,u,g,t}^{rel}
++\sum_u x_{n,u,t}^{cache}
+=1.
+\end{aligned}
+\end{equation}
+
+A task is successful only if the selected mode completes before the deadline:
+\[
+s_{n,t}=\mathbb{I}\left(\tau_{n,t}^{total}\leq T_{n,t}\right).
+\]
+The objective is to maximize priority-weighted task completion while penalizing delay and UAV assistance cost:
+\begin{equation}
+\begin{aligned}
+\max \quad
+& \sum_t\sum_n \rho_{n,t}s_{n,t}
+-\lambda_1\sum_t\sum_n \tau_{n,t}^{total} \\
+&-\lambda_2\sum_t E_u(t)
+-\lambda_3\sum_t C_u^{cache}(t)
+-\lambda_4\sum_t C_u^{rel}(t).
+\end{aligned}
+\end{equation}
+The main feasibility constraints are
+\begin{align}
+x_{n,g,t}^{dir} &\leq a_{n,g}(t),\\
+x_{n,u,g,t}^{rel} &\leq b_{n,u,g}(t),\\
+\tau_{n,t}^{total} &\leq T_{n,t}\quad \text{if }s_{n,t}=1,\\
+\sum_n f_{n,g,t} &\leq F_g^{\max},\quad \forall g,t,\\
+S_u(t)+\sum_n x_{n,u,t}^{cache}D_{n,t} &\leq S_u^{\max},\quad \forall u,t,\\
+E_u^{remain}(t) &\geq E_u^{min},\quad \forall u,t.
+\end{align}
+
+The resulting problem is a mixed-integer scheduling problem with coupled path reachability, gateway workload, cache capacity, task-deadline, and UAV-energy constraints. Solving it exactly at every slot is computationally expensive, which motivates the structured online scheduling framework developed in the next section.
+
+\section{Proposed Intermittent-Connectivity-Aware Scheduling Framework}\label{proposed-intermittent-connectivity-aware-scheduling-framework}
+
+The optimization problem in Section~\ref{system-model-and-problem-formulation} is difficult to solve exactly in every slot because link reachability, gateway queues, cache occupancy, and UAV energy evolve jointly. We therefore develop an online scheduling framework that separates slow connectivity restoration from fast task-level dispatching. At each slot, the framework first updates the UAV assistance target according to connectivity risk, then maintains the UAV cache, and finally schedules newly arrived tasks using deadline-feasibility checks. This design keeps the decision process explicit and directly implementable in simulation.
+
+\subsection{Connectivity-Risk-Aware UAV Assistance}\label{connectivity-risk-aware-uav-assistance}
+
+The UAV should assist terminals for which direct offloading is both unreliable and consequential for task completion. For terminal \(n\), we define the risk score as
+\begin{equation}
+\Gamma_{n,t}=
+\omega_1(1-\bar a_n(t))
++\omega_2\frac{D_{n,t}}{D^{\max}}
++\omega_3\frac{\rho_{n,t}}{\rho^{\max}}
++\omega_4\frac{1}{T_{n,t}^{remain}+\epsilon},
+\end{equation}
+where \(\bar a_n(t)\) is the recent direct-link availability ratio computed over a sliding window, \(T_{n,t}^{remain}\) is the remaining deadline, and \(\epsilon\) avoids division by zero. The weights \(\omega_i\geq0\) satisfy \(\sum_i\omega_i=1\). A larger \(\Gamma_{n,t}\) indicates that terminal \(n\) is more likely to require UAV assistance.
+
+Let \(\mathcal{H}(t)\) denote the top \(M\) terminals with the largest risk scores among terminals whose direct gateway links are unavailable and whose task queues are nonempty. If \(\mathcal{H}(t)\neq\emptyset\), the UAV target is the risk-weighted centroid
+\begin{equation}
+\mathbf{p}_u^{tar}(t)=
+\frac{\sum_{n\in\mathcal{H}(t)}\Gamma_{n,t}\mathbf{p}_n(t)}
+{\sum_{n\in\mathcal{H}(t)}\Gamma_{n,t}} .
+\end{equation}
+The UAV then moves toward this target under the maximum-speed constraint:
+\begin{equation}
+\mathbf{p}_u(t+1)=
+\mathbf{p}_u(t)+
+\delta_u(t)\frac{\mathbf{p}_u^{tar}(t)-\mathbf{p}_u(t)}
+{\|\mathbf{p}_u^{tar}(t)-\mathbf{p}_u(t)\|},
+\end{equation}
+where
+\[
+\delta_u(t)=
+\min\left(v_u^{\max}\Delta t,
+\|\mathbf{p}_u^{tar}(t)-\mathbf{p}_u(t)\|\right).
+\]
+If \(\mathcal{H}(t)=\emptyset\) or the target coincides with the current UAV position, the UAV keeps its current position.
+
+\subsection{Cache Maintenance and Forwarding}\label{cache-maintenance-and-forwarding}
+
+Cache maintenance is performed before new task admission. Expired cached tasks are removed and counted as deadline failures. The remaining cached tasks are sorted by earliest deadline first, with task priority used as a tie-breaker. For a cached task \(k\), the UAV selects the gateway with the smallest estimated completion delay among reachable gateways. Forwarding is allowed only if
+\begin{equation}
+R_{u,g}(t)\geq R^{\min}
+\quad\text{and}\quad
+T_k^{remain}(t)\geq
+\frac{D_k}{R_{u,g}(t)}+q_{g,t}+\frac{C_k}{\hat f_{k,g,t}} .
+\end{equation}
+If no gateway satisfies this condition, task \(k\) remains in the cache until a feasible forwarding opportunity appears or its deadline expires. A newly arrived task is admitted into the cache only when the terminal--UAV upload is feasible, the residual cache capacity is sufficient, and the same slack test remains feasible after adding the upload delay \(D_{n,t}/R_{n,u}(t)\).
+
+\subsection{Deadline-Aware Task Dispatching}\label{deadline-aware-task-dispatching}
+
+After cache maintenance, newly arrived tasks are ranked by urgency:
+\begin{equation}
+\Pi_{n,t}=
+\eta_1\rho_{n,t}
++\eta_2\frac{1}{T_{n,t}^{remain}+\epsilon}
++\eta_3(1-\max_g a_{n,g}(t))
++\eta_4\frac{D_{n,t}}{D^{\max}},
+\end{equation}
+where \(\eta_i\geq0\) and \(\sum_i\eta_i=1\). Tasks with higher priority, tighter deadlines, unavailable direct links, and larger input sizes are processed earlier.
+
+For each task in descending order of \(\Pi_{n,t}\), the scheduler applies the following ordered feasibility checks. First, it selects the reachable gateway with the minimum estimated direct completion delay. If the direct mode satisfies the task deadline, the task is directly offloaded. Second, if direct offloading is infeasible, the scheduler checks UAV relay candidates and selects the feasible relay path with the minimum estimated completion delay. Third, if immediate forwarding is infeasible but terminal--UAV upload and future cache forwarding are slack-feasible, the task is cached at the UAV. Fourth, if local execution meets the deadline, the task is processed locally. Otherwise, the task is dropped and counted as unsuccessful. This ordering prioritizes immediate edge execution when possible and uses the UAV mainly to recover tasks affected by intermittent connectivity.
+
+\begin{algorithm}[t]
+\caption{Intermittent-Connectivity-Aware UAV Relay and Caching Scheduling}
+\label{alg:relay-cache-scheduling}
+\begin{algorithmic}[1]
+\Require Terminal set \(\mathcal{N}\), gateway set \(\mathcal{G}\), UAV state, task queues, link states
+\Ensure Scheduling decisions and task completion states
+\For{each slot \(t\)}
+  \State Update direct links \(a_{n,g}(t)\), relay links \(b_{n,u,g}(t)\), queues, cache state, and UAV energy
+  \For{each terminal \(n\)}
+    \State Compute connectivity risk \(\Gamma_{n,t}\)
+  \EndFor
+  \State Select \(\mathcal{H}(t)\) and update UAV position
+  \State Remove expired cached tasks
+  \State Forward feasible cached tasks using EDF order
+  \State Collect newly arrived tasks
+  \For{each new task}
+    \State Compute urgency score \(\Pi_{n,t}\)
+  \EndFor
+  \State Sort new tasks by descending \(\Pi_{n,t}\)
+  \For{each task in the sorted list}
+    \If{a direct gateway is deadline-feasible}
+      \State Assign the task to the best direct gateway
+    \ElsIf{a UAV relay path is deadline-feasible}
+      \State Relay the task through the UAV
+    \ElsIf{UAV cache admission is capacity- and slack-feasible}
+      \State Cache the task at the UAV
+    \ElsIf{local execution is deadline-feasible}
+      \State Execute the task locally
+    \Else
+      \State Drop the task
+    \EndIf
+    \State Update gateway queue, UAV cache, UAV energy, and task state
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Complexity Analysis}\label{complexity-analysis}
+
+In each slot, link updates cost \(O(NG)\). Risk and urgency scoring cost \(O(N)\), and task ordering costs \(O(N\log N)\). Each task checks at most \(G\) direct gateway candidates and \(UG\) UAV relay candidates. The per-slot complexity is
+\begin{equation}
+O\!\left(NG+N\log N+N(G+UG)\right).
+\end{equation}
+For the single-UAV case considered in the basic setting, the complexity becomes \(O(NG+N\log N)\), which is suitable for slot-level simulation and online heuristic scheduling.
+
+\section{Simulation Setup}\label{simulation-setup}
+
+\subsection{Network Scenario}\label{network-scenario}
+
+We consider a two-dimensional industrial area with fixed edge gateways, moving or static terminals, and one UAV. The industrial area contains metallic blockage regions representing large equipment, production structures, or temporary obstacles. If the line segment between a terminal and a gateway intersects a blockage region, the corresponding direct link becomes unavailable with a high probability.
+
+A typical setup is as follows:
+
+\begin{table*}[t]
+\centering
+\caption{Default simulation parameter settings.}
+\label{tab:simulation-parameters}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Default value or range \\
+\midrule
+Industrial area & \(200\times 100\,m^2\) \\
+Slot duration & \(\Delta t=0.1\,s\) \\
+Number of terminals & 20--80 \\
+Number of gateways & 3--5 \\
+Number of UAVs & 1 \\
+UAV maximum speed & 10--20 m/s \\
+UAV target set size & \(M=3\) high-risk terminals \\
+Task data size & 5--50 MB \\
+Task CPU cycles & 0.5--5 Gcycles \\
+Task deadline & 0.2--2 s \\
+Terminal local CPU & 0.5--2 GHz \\
+Gateway CPU capacity & 20--60 GHz \\
+Link bandwidth & 10 MHz per active link \\
+Terminal/UAV transmit power & 0.2 W / 1 W \\
+Noise spectral density & \(-174\) dBm/Hz \\
+Minimum rate \(R^{\min}\) & 1 Mbps \\
+LoS/NLoS path-loss exponents & 2.2 / 3.5 \\
+NLoS attenuation factor & \(\chi_{\mathrm{NLoS}}=0.1\) \\
+UAV cache capacity & 100--500 MB \\
+Blockage transition probabilities & \(p_{\mathrm{LB}}=0.05\)--0.30, \(p_{\mathrm{BL}}=0.10\)--0.50 \\
+Scoring weights & uniform by default; tuned in sensitivity tests \\
+Repeated runs & 20 random seeds per setting \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Baseline Algorithms}\label{baseline-algorithms}
+
+The proposed method should be compared with the following baselines:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Direct-Offloading Only:} Tasks can only be offloaded through direct terminal-gateway links.
+\item
+  \textbf{Greedy Nearest Gateway:} Each task is assigned to the nearest reachable gateway.
+\item
+  \textbf{Deadline-Aware Offloading without UAV:} Tasks are assigned according to deadline feasibility and gateway workload, but without UAV assistance.
+\item
+  \textbf{UAV Relay Greedy:} UAV assists the nearest disconnected terminal without considering task priority or urgency.
+\item
+  \textbf{UAV Relay Only:} UAV supports relay but not caching.
+\item
+  \textbf{UAV Cache Only:} The UAV may store terminal uploads and forward cached tasks in later slots, but same-slot relay forwarding is disabled.
+\item
+  \textbf{Proposed:} The full intermittent-connectivity-aware UAV relay and caching framework.
+\end{enumerate}
+
+\subsection{Evaluation Metrics}\label{evaluation-metrics}
+
+The following metrics are used:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Task completion ratio:}
+\end{enumerate}
+
+\[
+\frac{\sum_{t,n}s_{n,t}}{\sum_{t,n}1}.
+\]
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\setcounter{enumi}{1}
+\tightlist
+\item
+  \textbf{Priority-weighted task completion ratio:}
+\end{enumerate}
+
+\[
+\frac{\sum_{t,n}\rho_{n,t}s_{n,t}}{\sum_{t,n}\rho_{n,t}}.
+\]
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\setcounter{enumi}{2}
+\item
+  \textbf{Average task delay:} average delay of successfully completed tasks.
+\item
+  \textbf{Connectivity-induced failure ratio:}
+\end{enumerate}
+
+\[
+\frac{\text{number of tasks failed due to unavailable paths}}{\text{total number of failed tasks}}.
+\]
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\setcounter{enumi}{4}
+\item
+  \textbf{UAV assistance gain:} difference in task completion ratio between the proposed method and the no-UAV baseline.
+\item
+  \textbf{UAV energy consumption:} total relay, cache, and movement energy.
+\item
+  \textbf{Cache forwarding success ratio:} proportion of cached tasks successfully forwarded before deadlines.
+\item
+  \textbf{Scheduling runtime:} average algorithm runtime per slot.
+\end{enumerate}
+
+\subsection{Experiment Design}\label{experiment-design}
+
+The experiments should include:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Impact of blockage probability on task completion ratio.
+\item
+  Impact of blockage probability on connectivity-induced failure ratio.
+\item
+  Impact of terminal density on task completion and delay.
+\item
+  Impact of UAV cache capacity on cache forwarding success.
+\item
+  Impact of task deadline tightness on high-priority task completion.
+\item
+  Ablation study of relay, cache, risk scoring, and priority awareness.
+\item
+  Runtime comparison under different network sizes.
+\end{enumerate}
+
+\section{Results and Discussion}\label{results-and-discussion}
+
+This section will be completed after simulations are conducted. The analysis will report measured results for reliability, delay, energy cost, cache effectiveness, and runtime.
+
+\subsection{Impact of Intermittent Connectivity}\label{impact-of-intermittent-connectivity}
+
+This experiment compares different methods under increasing blockage probability. The analysis will quantify how completion ratio changes as direct terminal--gateway paths become less reliable.
+
+\subsection{Connectivity-Induced Failure Analysis}\label{connectivity-induced-failure-analysis}
+
+This experiment focuses on the proportion of task failures caused by unavailable communication paths and measures how much relay and cache assistance reduces such failures.
+
+\subsection{High-Priority Task Reliability}\label{high-priority-task-reliability}
+
+This experiment evaluates whether high-priority tasks are better protected when priority and deadline urgency are included in the scheduling score.
+
+\subsection{Relay and Cache Ablation}\label{relay-and-cache-ablation}
+
+This experiment compares the full method with relay-only, cache-only, and no-risk-scoring variants to isolate the measured contribution of each module.
+
+\subsection{Runtime and Scalability}\label{runtime-and-scalability}
+
+This experiment evaluates scheduling runtime as the number of terminals increases and reports whether the measured runtime remains compatible with slot-level scheduling.
+
+\section{Conclusion}\label{conclusion}
+
+This paper investigated intermittent-connectivity-aware UAV relay and caching for reliable edge task scheduling in industrial communication networks. Unlike conventional offloading models that assume continuously available terminal-gateway links, this work explicitly modeled link reachability as a scheduling constraint. A UAV was introduced as a mobile relay and temporary cache to restore offloading paths under intermittent connectivity. A structured scheduling framework was developed to combine connectivity interruption risk evaluation with deadline-aware task offloading, relay, caching, local execution, and dropping decisions. The proposed framework provides a practical way to improve task completion, high-priority task reliability, and service continuity in industrial networks with intermittent connectivity.
+
+Future work will consider multi-UAV coordination, real-world industrial channel measurements, and integration with digital twin-based network state prediction.

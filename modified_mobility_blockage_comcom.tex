@@ -1,0 +1,741 @@
+\documentclass[a4paper,fleqn]{cas-dc}
+
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{amsmath,amssymb}
+\usepackage{amsthm}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{url}
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\newtheorem{theorem}{Theorem}
+\newcommand{\missingfigure}[1]{%
+  \fbox{\parbox[c][0.28\textheight][c]{0.92\linewidth}{\centering #1}}%
+}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\hypersetup{hypertexnames=false}
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shorttitle{Service-Window Recovery under Mobility-Induced Blockage}
+\shortauthors{Wang et al.}
+
+\title[mode = title]{\texorpdfstring{Service-Window Recovery for Reliable Edge Execution under Mobility-Induced Blockage in Aircraft Assembly Lines}{Service-Window Recovery for Reliable Edge Execution under Mobility-Induced Blockage in Aircraft Assembly Lines}}
+\author[1]{Xiaocong Wang}
+\ead{xiaocongwang@foxmail.com}
+
+\author[1]{Yanjun Shi}
+\cormark[1]
+\ead{shiyj@dlut.edu.cn}
+
+\author[1]{Zehua Pang}
+\ead{pzh17831033502@163.com}
+
+\author[1]{Jiajian Li}
+\ead{lijiajian@mail.dlut.edu.cn}
+
+\affiliation[1]{organization={School of Mechanical Engineering, Dalian University of Technology},
+            addressline={State Key Laboratory of High-performance Precision Manufacturing},
+            city={Dalian},
+            postcode={116024},
+            country={China}}
+
+\cortext[1]{Corresponding author: Yanjun Shi.}
+
+\begin{abstract}
+Reliable edge execution in aircraft pulsating assembly lines requires sensing and inspection tasks to reach edge gateways before strict production deadlines. In metal-rich assembly bays, however, moving fuselage sections, tooling frames, AGVs, and robots can interrupt terminal--gateway service relations and close the direct service window of an otherwise feasible task. Existing mobility-aware MEC and mobile-relay studies mainly optimize user association, trajectory, or radio/computation resources after a service path is assumed to be available, and therefore do not directly address task failure caused by service-window insufficiency under persistent blockage. This paper formulates reliable edge execution as a service-window recovery problem. A low-altitude mobile relay/cache platform is abstracted as a finite recovery resource that can recover task bits when direct service is unavailable, while local execution and dropping remain fallback decisions when recovery is infeasible or too costly. We propose the Service-Window Recovery Scheduler (SWRS), an online scheduler that first evaluates whether the direct service window can satisfy the task deadline, then selects direct execution, relay recovery, cache recovery, local execution, or dropping according to deadline slack and recovery cost. A Lyapunov energy queue regulates long-term recovery energy without requiring manually tuned weights. The evaluation is organized around blockage persistence rather than instantaneous blocker speed, using task-bits completion ratio, recovery gain in bits, energy per recovered bit, and hard-case recovery when the average blockage duration exceeds the task deadline. Simulations in a 50 m \(\times\) 50 m aircraft assembly area show that SWRS recovers a large fraction of bits that direct MEC cannot deliver when direct service windows are closed, while maintaining lower recovery energy per bit than greedy recovery baselines.
+\end{abstract}
+
+\begin{highlights}
+\item Models service-window insufficiency caused by moving metallic blockage.
+\item Abstracts relay/cache assistance as finite resources for deadline recovery.
+\item Designs SWRS to choose direct, relay, cache, local, or drop decisions online.
+\item Evaluates reliable execution recovery using bit-level persistence metrics.
+\end{highlights}
+
+\begin{keywords}
+Aircraft assembly line \sep mobility-induced blockage \sep service-window recovery \sep reliable edge execution \sep deadline-constrained scheduling
+\end{keywords}
+
+\maketitle
+
+\section{Introduction}\label{introduction}
+
+Aircraft manufacturing is moving toward edge-assisted intelligent assembly, where sensing terminals, mobile platforms, robotic devices, and edge gateways support real-time monitoring, visual inspection, quality analysis, and process-state synchronization. In these workflows, reliability is not only a matter of average throughput. A task that cannot deliver its data and obtain edge execution before its production deadline may lose its value for inspection, alignment, or traceability, even if enough computation capacity exists elsewhere in the workshop.
+
+Aircraft pulsating assembly lines provide a particularly relevant setting for this reliability problem. Large fuselage sections and subassemblies move step by step across workstations, while distributed terminals around fixtures, tools, AGVs, robots, and inspection devices generate heterogeneous tasks. Digital-twin studies of complex aircraft assembly fields and final assembly lines show that the physical layout is organized around distributed workstations and large aircraft structures \cite{Li2023AircraftDigitalTwin,Chen2025AircraftAssemblyGAT}. Edge gateways deployed near these stations can reduce cloud-roundtrip latency, but their usefulness depends on whether the terminal--gateway service relation remains available long enough before the task deadline.
+
+This condition is much sharper in aircraft assembly than in many generic MEC scenarios. Fuselage sections, wing components, metallic tooling, movable fixtures, AGVs, and robotic platforms can interrupt line-of-sight paths between floor-level terminals and pillar-mounted gateways. A task may therefore fail through the following causal chain: mobile metal blockage closes the direct service window; the remaining available window is shorter than the transmission and computation time required before the deadline; direct edge execution becomes infeasible even though gateway computation resources are sufficient. The failure is thus caused by service-window insufficiency rather than by computation overload alone.
+
+Most existing mobility-aware MEC scheduling methods do not explicitly model this chain. They usually describe mobility through moving users, handovers, service migration, time-varying rates, or UAV/vehicle trajectories, and then optimize offloading once a serving path is assumed to be usable. Blockage-aware wireless studies characterize link availability, blockage probability, or beam switching, but often stop at the communication layer. UAV-assisted MEC and relay studies improve coverage or resource availability, yet the UAV is commonly treated as a flying server or throughput enhancer rather than as a finite resource for restoring interrupted service windows. As a result, these methods only address parts of the problem and do not directly answer whether tasks whose direct service window is insufficient can still be executed before deadline.
+
+This paper studies reliable edge execution recovery under mobility-induced blockage. We treat the duration of available direct connectivity as a service window and identify service-window insufficient tasks whose direct terminal--gateway window cannot support deadline-constrained execution. A low-altitude mobile relay/cache platform operating in the indoor safety corridor is used only as a finite recovery resource: relay recovery is attempted when immediate assisted forwarding can complete the task, cache recovery is attempted when the relay path is not currently complete but deadline slack remains, and local execution or dropping is selected when recovery is infeasible or too expensive. To regulate the recovery cost online, we develop the Service-Window Recovery Scheduler (SWRS), which combines service-window checking with a Lyapunov energy queue.
+
+The main contributions of this paper are summarized as follows:
+\begin{enumerate}
+\item We formulate mobility-induced blockage in aircraft pulsating assembly lines as a reliable edge execution recovery problem, and introduce service-window insufficiency to describe deadline-constrained tasks that cannot be completed through direct MEC service.
+\item We design SWRS, an online service-window recovery scheduler that selects direct execution, relay recovery, cache recovery, local execution, or dropping according to direct-window sufficiency, deadline slack, recovery feasibility, and long-term recovery energy.
+\item We develop a persistence-oriented evaluation framework using task-bits completion ratio, recovery gain in bits, energy per recovered bit, service-window recovery composition, and hard-case recovery when blockage duration exceeds the task deadline.
+\end{enumerate}
+
+The remainder of this paper is organized as follows. Section~\ref{related-work} reviews related work. Section~\ref{system-model-and-problem-formulation} presents the system model and problem formulation. Section~\ref{proposed-framework} introduces the proposed scheduler. Section~\ref{simulation-setup} describes the simulation setup, evaluation metrics, and experimental results. Section~\ref{conclusion} concludes the paper.
+
+\section{Related Work}\label{related-work}
+
+The key challenge addressed in this paper is not only wireless blockage or offloading optimization, but the coupling between three factors: a mobile metal object interrupts a terminal--gateway service relation, the remaining direct service window becomes insufficient for a deadline-constrained task, and a finite relay/cache resource must decide whether recovery is worth its energy cost. We review existing work according to these three parts and then summarize the gap in Table~\ref{tab:related-gap}.
+
+\subsection{Mobility-Aware MEC Offloading}
+
+Mobility-aware MEC offloading has been widely studied for mobile users, connected vehicles, UAVs, and robotic systems. Existing works usually model mobility as time-varying user locations, channel gains, handover states, service associations, or task migration requirements \cite{Mao2017,Feng2022,Singh2023}. These studies are effective for maintaining service continuity when the task source itself moves. However, the service path is usually still assumed to be selectable once the offloading decision is made. They rarely consider quasi-static industrial terminals whose edge service relation is interrupted by other moving metallic objects.
+
+\subsection{Blockage-Aware Industrial Wireless Networks}
+
+Blockage-aware communication has been investigated in industrial wireless networks, especially for high-frequency links where line-of-sight availability strongly affects performance \cite{Kondratyeva2022}. Such studies provide useful models for blockage probability, coverage reliability, link availability, beam switching, and blockage prediction. Nevertheless, most of them remain at the radio-link level. They explain when a path is blocked, but do not usually propagate the blocked interval into task-level deadline failure or define whether the remaining service window is sufficient for edge execution.
+
+\subsection{Recovery Resources for Interrupted Service}
+
+UAVs, mobile relays, fixed relays, and cache-assisted forwarding have been used to improve coverage, reduce transmission distance, or provide additional computing and communication resources \cite{Zeng2016,Hu2019}. Service caching and task offloading have also been studied in terrestrial MEC and UAV-assisted MEC systems \cite{Zhao2021,Zhou2022}. These mechanisms are relevant because they can restore a service path when direct connectivity is unavailable. However, many studies treat the relay or UAV as a general communication enhancer or flying edge server. They do not explicitly start from service-window insufficiency, nor do they decide among immediate relay recovery, delayed cache recovery, local fallback, and dropping under a common deadline and recovery-energy budget.
+
+\subsection{6G Industrial IoT and Industrial Metaverse}
+
+Recent 6G-oriented industrial communication studies emphasize reliable wireless control, real-time monitoring, predictive maintenance, digital twins, cloud robotics, scalable smart-device connectivity, and IIoT--edge--cloud integration with 6G/ISAC capabilities \cite{Zeydan2025MobileCommsIndustrialAutomation,Aarti2025SixGIoTReview,Badoi2026Industry5IIoT6GISAC}. Industrial-metaverse studies further show that IIoT assets, digital twins, and 3D collaborative environments impose strict requirements on data synchronization, latency, and distributed computing resources \cite{Koprov2025IndustrialMetaverseIIoT,Kumar2025IndustrialMetaverseDataFabric}. At the radio and network layers, mobility-centric evaluations of industrial mmWave systems show that device orientation, environmental changes, and network load can strongly affect connectivity in factory halls \cite{Danger2025Industrial6GMmWaveMobility}. Recent 6G THz and D2D studies also highlight blockage sensitivity, beam misalignment, distributed mobility management, relay support, and co-channel interference mitigation as important reliability challenges \cite{Shome2025THz6GReview,Yang2025WbgmIc}. These works motivate reliable industrial edge connectivity, but they usually do not formulate the recovery of deadline-constrained task bits after persistent service-window closure.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Position of this work relative to related research directions. ``Partial'' means that the direction provides a useful component but does not formulate the complete service-window recovery problem.}
+\label{tab:related-gap}
+\begin{tabular}{@{}p{0.22\textwidth}p{0.18\textwidth}p{0.19\textwidth}p{0.20\textwidth}p{0.16\textwidth}@{}}
+\toprule
+Research direction & Moving-blockage interruption & Deadline service-window insufficiency & Finite relay/cache recovery resource & Persistence-level bit recovery evaluation \\
+\midrule
+Mobility-aware MEC offloading & Partial & Partial & No & No \\
+Blockage-aware industrial wireless & Yes & Partial & No & No \\
+UAV/relay-assisted MEC & Partial & Partial & Partial & No \\
+Cache-assisted edge scheduling & No & Partial & Partial & No \\
+6G industrial IoT/metaverse networking & Partial & Partial & Partial & No \\
+This work & Yes & Yes & Yes & Yes \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Research Gap}
+
+The above studies solve important parts of reliable industrial edge networking, but they do not fully address service-window recovery for aircraft assembly lines. The missing link is the task-level transformation from persistent metal blockage to direct service-window insufficiency and then to deadline-constrained execution failure. This paper fills the gap by defining service-window insufficient tasks, by abstracting relay/cache assistance as finite recovery resources, and by evaluating whether the scheduler can recover task bits when direct terminal--gateway service windows remain closed.
+
+\section{System Model and Problem Formulation}\label{system-model-and-problem-formulation}
+
+This section develops an implementation-ready model for reliable edge execution recovery under mobility-induced intermittent connectivity. For each newly generated industrial task, the scheduler first evaluates whether the direct terminal--gateway service window is sufficient before the deadline. If not, it determines whether the task can be recovered through relay forwarding, delayed cache forwarding, local execution, or must be dropped. Communication reachability, mobile blockage, service-window sufficiency, cache availability, computation workload, deadline feasibility, and recovery energy are modeled as coupled parts of the same decision process.
+
+\subsection{Network, Tasks, and Mobile Blockers}
+
+We consider an aircraft pulsating assembly bay with a set of terminals
+\[
+\mathcal{N}=\{1,2,\ldots,N\},
+\]
+a set of edge gateways
+\[
+\mathcal{G}=\{1,2,\ldots,G\},
+\]
+one low-altitude mobile recovery platform, and a set of mobile blockers
+\[
+\mathcal{B}=\{1,2,\ldots,B\}.
+\]
+The terminals are located near tools, fixtures, sensors, and workstations at a height of 0--1.5 m. Gateways are fixed on workshop pillars or side structures at a height of 5--6 m. The recovery platform operates between the fuselage components and the roof truss, with altitude strictly restricted to the indoor safety corridor
+\[
+3\,\mathrm{m}\leq H_u\leq 8\,\mathrm{m}.
+\]
+The mobile blockers represent aircraft fuselage sections, metallic tooling, mobile robots, AGVs, metallic component carriers, and movable fixtures. In particular, the aircraft body is treated as a large metal obstacle rather than as a benign background object. The position, velocity, and effective blockage radius of blocker \(b\) at slot \(t\) are denoted by
+\[
+\mathbf{p}_b(t),\quad \mathbf{v}_b(t),\quad r_b.
+\]
+Terminals and blockers are located on the factory floor, while gateway and recovery-platform heights follow the layered layout above. The platform position is represented in three dimensions as
+\[
+\mathbf{p}_u(t)=[x_u(t),y_u(t),H_u]^{T},
+\]
+where \(H_u\) is the fixed platform altitude in the basic setting. This 3D representation is used for assisted-link distances, while the ground projection of \(\mathbf{p}_u(t)\) is used for target-position updates.
+The terminals may be fixed or quasi-static in the main simulation, so that the effect of moving blockers can be isolated from conventional terminal mobility. Low-speed mobile terminals can be further evaluated as an extended scenario.
+
+Time is divided into slots \(t\in\{1,2,\ldots,T\}\) with duration \(\Delta t\). At the beginning of each slot, the scheduler observes terminal positions, gateway workloads, direct and assisted link states, mobile-blocker positions, recovery-platform position, residual energy, and cache occupancy.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiments/results/fig1_architecture.png}
+\caption{Layered aircraft assembly-line topology. Terminals are located near the shop floor at 0--1.5 m, gateways are fixed on pillars at 5--6 m, and the mobile recovery platform moves in the 3--8 m safety corridor between metallic fuselage components and the workshop truss. The platform is used as a finite relay/cache recovery resource when metal structures or mobile blockers interrupt terminal--gateway service windows.}
+\label{fig:architecture}
+\end{figure}
+Scheduled transmissions are assigned orthogonal resources within a slot, so inter-link interference is not modeled explicitly. The bandwidth \(B_{i,j}\) denotes the bandwidth allocated to link \((i,j)\) after this orthogonalization. The same radio-resource assumption is used for all compared methods, keeping the evaluation focused on blockage-aware scheduling rather than physical-layer interference control.
+
+A task generated by terminal \(n\) at slot \(t\) is represented as
+\[
+\mathcal{K}_{n,t}=\{D_{n,t}, C_{n,t}, T_{n,t}, \rho_{n,t}, \phi_{n,t}\},
+\]
+where \(D_{n,t}\) is the input data size, \(C_{n,t}\) is the required CPU cycles, \(T_{n,t}\) is the deadline, \(\rho_{n,t}\) is the task priority, and \(\phi_{n,t}\) is the task type. Typical tasks include visual inspection, point-cloud processing, equipment-state monitoring, and process synchronization.
+Long-chain assembly jobs are assumed to have been decomposed by the manufacturing execution system into atomic scheduling tasks. Inter-task precedence and station-level synchronization constraints are therefore reflected in the task release time, priority, and strict deadline \(T_{n,t}\). Inspired by measurement studies of edge-cloud workloads and user requests, the arrival process is modeled as non-uniform across stations and temporally varying: critical workstations generate skewed spatial demand, and short task bursts appear around inspection, alignment, or traceability events \cite{Shen2023HolisticQoS}.
+
+\subsection{Mobility-Induced Blockage Model}
+
+For a terminal--gateway pair \((n,g)\), we define a binary blockage indicator
+\[
+o_{n,g}^{b}(t)\in\{0,1\},
+\]
+where \(o_{n,g}^{b}(t)=1\) means that mobile blocker \(b\) blocks the link between terminal \(n\) and gateway \(g\) at slot \(t\). A simple geometry-based blockage condition is
+\begin{equation}
+o_{n,g}^{b}(t)=
+\mathbb{I}\left(d\!\left(\mathbf{p}_b(t),\overline{\mathbf{p}_n(t)\mathbf{p}_g}\right)\leq r_b\right),
+\end{equation}
+where \(d(\mathbf{p}_b(t),\overline{\mathbf{p}_n(t)\mathbf{p}_g})\) is the perpendicular distance from blocker \(b\) to the line segment connecting terminal \(n\) and gateway \(g\). The projection point is required to lie within the segment. If at least one mobile blocker intersects the segment, the terminal--gateway line of sight is regarded as blocked:
+\begin{equation}
+\mathrm{LoS}_{n,g}(t)=
+1-\mathbb{I}\left(\sum_{b\in\mathcal{B}}o_{n,g}^{b}(t)>0\right).
+\end{equation}
+This blockage test is applied to ground terminal--gateway links. Because the recovery platform is confined to the elevated safety corridor above floor-level terminals and below the workshop truss, the basic simulation models terminal--platform and platform--gateway links with 3D distance-dependent LoS path loss. A 3D NLoS flag for unusually tall obstacles can be incorporated without changing the scheduling framework. This assumption is kept explicit so that all baselines and the proposed method use the same air-ground channel model.
+
+For any transmitter--receiver pair \((i,j)\), the achievable rate is
+\begin{equation}
+R_{i,j}(t)=B_{i,j}\log_2\left(1+\frac{P_i h_{i,j}(t)}{N_0B_{i,j}}\right),
+\end{equation}
+where \(B_{i,j}\) is the link bandwidth, \(P_i\) is the transmit power, \(N_0\) is the noise power spectral density, and \(h_{i,j}(t)\) is the channel gain. A blockage-aware channel gain is
+\begin{equation}
+h_{i,j}(t)=\beta_0 d_{i,j}(t)^{-\alpha_{\ell_{i,j}(t)}}\chi_{\ell_{i,j}(t)},
+\end{equation}
+where \(d_{i,j}(t)\) is the Euclidean distance, \(\beta_0\) is the reference gain, \(\ell_{i,j}(t)\in\{\mathrm{LoS},\mathrm{NLoS}\}\) is the link state, \(\alpha_{\ell}\) is the path-loss exponent, and \(\chi_{\ell}\) is an additional attenuation factor.
+For terminal--gateway links, \(\ell_{n,g}(t)=\mathrm{LoS}\) if \(\mathrm{LoS}_{n,g}(t)=1\) and \(\ell_{n,g}(t)=\mathrm{NLoS}\) otherwise. For terminal--platform and platform--gateway links, \(d_{i,j}(t)\) is computed using the platform altitude \(H_u\), and \(\ell_{i,j}(t)\) follows the elevated-link assumption stated above.
+In the default simulation, \(\chi_{\mathrm{LoS}}=1\) and \(\chi_{\mathrm{NLoS}}=0.1\). The value of \(\chi_{\mathrm{NLoS}}\) is used as an effective large-scale attenuation factor that aggregates residual reflection, diffraction, and penetration loss in metal-rich workshops. The proposed scheduler does not depend on this specific value, and sensitivity diagnostics can vary \(\chi_{\mathrm{NLoS}}\), blocker radius, and minimum-rate thresholds to represent different industrial wireless deployments.
+
+The direct-link availability between terminal \(n\) and gateway \(g\) is
+\begin{equation}
+a_{n,g}(t)=
+\mathbb{I}\left(\mathrm{LoS}_{n,g}(t)=1,\ R_{n,g}(t)\geq R^{\min}\right),
+\end{equation}
+where \(R^{\min}\) is the minimum rate required for stable offloading. Therefore, direct offloading is not always available; it is disabled whenever the terminal--gateway path is blocked by mobile industrial objects.
+
+Because a deadline-constrained task is affected by how long the direct service window remains closed, we define the direct-path availability of terminal \(n\) as
+\[
+a_n(t)=\mathbb{I}\left(\sum_{g\in\mathcal{G}}a_{n,g}(t)>0\right).
+\]
+An outage episode starts when \(a_n(t)\) changes from one to zero and ends when it returns to one. If the \(q\)-th outage episode of terminal \(n\) spans the slot set \(\mathcal{I}_{n,q}^{blk}\), its average blockage duration (ABD) sample is
+\begin{equation}
+\mathrm{ABD}_{n,q}=|\mathcal{I}_{n,q}^{blk}|\Delta t .
+\end{equation}
+The persistence-level experiments report the mean and high-percentile ABD across terminals and seeds, rather than using blocker speed alone as a proxy for blockage severity.
+
+\subsection{Service-Window and Recovery-Mode Model}
+
+For a task \(\mathcal{K}_{n,t}\) released at slot \(t\), the direct service window between terminal \(n\) and gateway \(g\) before its deadline is defined as
+\begin{equation}
+W_{n,g}(t,T_{n,t})=
+\Delta t\sum_{\ell=0}^{\lfloor T_{n,t}/\Delta t\rfloor}
+a_{n,g}(t+\ell).
+\label{eq:service-window}
+\end{equation}
+This variable measures the amount of usable terminal--gateway service time available within the task deadline. Let the direct execution time required by gateway \(g\) be
+\begin{equation}
+\Gamma_{n,g,t}^{dir}=
+\frac{D_{n,t}}{R_{n,g}(t)}
++q_{g,t}+\frac{C_{n,t}}{\hat f_{n,g,t}},
+\end{equation}
+where \(\hat f_{n,g,t}\) is the online estimate of the CPU share defined later. The rate term is evaluated over feasible direct slots in the window; if no such slot exists, \(\Gamma_{n,g,t}^{dir}\) is treated as infinity. A task is called service-window insufficient if no gateway has enough direct service window to support deadline-constrained direct edge execution:
+\begin{equation}
+\eta_{n,t}^{sw}=
+\mathbb{I}\left(
+\forall g\in\mathcal{G},\
+W_{n,g}(t,T_{n,t})<\Gamma_{n,g,t}^{dir}
+\right).
+\label{eq:sw-insufficient}
+\end{equation}
+When \(\eta_{n,t}^{sw}=0\), direct execution is prioritized because it consumes no recovery resource. When \(\eta_{n,t}^{sw}=1\), the scheduler enters a recovery mode and considers relay recovery, cache recovery, local fallback, and dropping. The recovery mode selected for task \(\mathcal{K}_{n,t}\) is denoted by
+\[
+m_{n,t}\in\{\mathrm{dir},\mathrm{rel},\mathrm{cache},\mathrm{loc},\mathrm{drop}\}.
+\]
+Relay recovery means that an assisted terminal--platform--gateway path can complete immediately before the deadline. Cache recovery means that the platform first receives and stores the task data, then forwards it when a gateway path becomes available within the remaining deadline slack.
+
+\subsection{Finite Relay and Cache Recovery Resource Model}
+
+When the direct terminal--gateway link is blocked, the recovery platform may establish an assisted path. The relay feasibility between terminal \(n\), platform \(u\), and gateway \(g\) is
+\begin{equation}
+b_{n,u,g}(t)=
+\mathbb{I}\left(R_{n,u}(t)\geq R^{\min},\ R_{u,g}(t)\geq R^{\min}\right).
+\end{equation}
+In the basic setting, only one low-altitude mobile recovery platform is considered, but the notation retains index \(u\) for extension. The platform adopts decode-and-forward relaying and is half-duplex within a task transmission. Thus, relay recovery delay is the sum of terminal--platform upload time and platform--gateway forwarding time. To avoid unrealistically high recovery concurrency, the platform serves at most one relay or cache-forwarding transmission at a time in the simulation.
+
+The recovery platform has limited cache capacity \(S_u^{\max}\). Let \(x_{n,u,t}^{cache}\) indicate whether task \(\mathcal{K}_{n,t}\) is admitted into the platform cache. The cache occupancy is
+\[
+S_u(t)=\sum_{k\in\mathcal{Q}_u(t)}D_k,
+\]
+where \(\mathcal{Q}_u(t)\) is the set of tasks currently cached at the recovery platform. Cache admission is allowed only if
+\begin{equation}
+S_u(t)+\sum_n x_{n,u,t}^{cache}D_{n,t}\leq S_u^{\max}.
+\end{equation}
+Cached tasks are stored in earliest-deadline-first order, with task priority used to break ties. A cached task is forwarded later only if a platform--gateway path becomes available and the remaining deadline is sufficient. For online implementation, the scheduler uses a finite look-ahead window \(L\). The estimated forwarding slot is
+\begin{equation}
+\hat t_{u,g}^{f}(t)=
+\min\{\tau\in\{t,\ldots,t+L\}:R_{u,g}(\tau)\geq R^{\min}\},
+\end{equation}
+and the corresponding waiting time is \(\hat w_{u,g}(t)=(\hat t_{u,g}^{f}(t)-t)\Delta t\). If no feasible slot exists within the look-ahead window, cache admission through gateway \(g\) is treated as infeasible.
+
+\subsection{Delay, Resource, and Energy Models}
+
+If task \(\mathcal{K}_{n,t}\) is processed by gateway \(g\), the computation time is
+\[
+\tau_{n,g,t}^{cmp}=\frac{C_{n,t}}{f_{n,g,t}},
+\]
+where \(f_{n,g,t}\) is the CPU resource allocated by gateway \(g\). Gateway resources satisfy
+\begin{equation}
+\sum_n f_{n,g,t}\leq F_g^{\max},\quad \forall g,t.
+\end{equation}
+The gateway queueing delay is denoted by \(q_{g,t}\). For online delay estimation, the CPU share of a candidate task is approximated by
+\begin{equation}
+\hat f_{n,g,t}=\frac{F_g^{\max}}{Q_g(t)+1},
+\end{equation}
+where \(Q_g(t)\) is the number of tasks already queued at gateway \(g\).
+
+The end-to-end delays of direct execution, relay recovery, cache recovery, and local execution are
+\begin{align}
+\tau_{n,g,t}^{dir}
+&=\frac{D_{n,t}}{R_{n,g}(t)}+q_{g,t}+\frac{C_{n,t}}{f_{n,g,t}},\\
+\tau_{n,u,g,t}^{rel}
+&=\frac{D_{n,t}}{R_{n,u}(t)}
++\frac{D_{n,t}}{R_{u,g}(t)}
++q_{g,t}+\frac{C_{n,t}}{f_{n,g,t}},\\
+\tau_{n,u,g,t}^{cache}
+&=\frac{D_{n,t}}{R_{n,u}(t)}
++\hat w_{u,g}(t)
++\frac{D_{n,t}}{R_{u,g}(\hat t^f)} \notag\\
+&\quad +q_{g,\hat t^f}
++\frac{C_{n,t}}{f_{n,g,\hat t^f}},\\
+\tau_{n,t}^{loc}
+&=\frac{C_{n,t}}{f_n^{loc}},
+\end{align}
+where \(\hat w_{u,g}(t)\) is the predicted waiting time, \(\hat t^f=\hat t_{u,g}^{f}(t)\) is the predicted forwarding slot, and \(f_n^{loc}\) is the local CPU frequency. During simulation, the final success state of a cached task is determined by the actual forwarding slot; the look-ahead estimate is used only for admission and scheduling.
+
+The recovery-platform energy consumption includes movement, hovering, relay communication, and cache storage:
+\begin{equation}
+\begin{aligned}
+E_u(t)
+&=e_u^{fly}\|\mathbf{p}_u(t+1)-\mathbf{p}_u(t)\|
++P_u^{hov}\Delta t \\
+&\quad +P_u^{tx}T_u^{tx}(t)+e_u^{store}S_u(t)\Delta t,
+\end{aligned}
+\end{equation}
+where \(e_u^{fly}\) is the movement energy coefficient, \(\mathbf{p}_u(t)\) is the recovery-platform position, \(P_u^{hov}\) is the hovering power, \(P_u^{tx}\) is the platform transmit power, \(T_u^{tx}(t)\) is the forwarding airtime, and \(e_u^{store}\) is the cache storage energy coefficient. The residual energy satisfies
+\begin{equation}
+E_u^{remain}(t+1)=E_u^{remain}(t)-E_u(t),
+\end{equation}
+and must satisfy
+\begin{equation}
+E_u^{remain}(t)\geq E_u^{min},\quad \forall u,t.
+\end{equation}
+The recovery-platform motion obeys indoor physical limits:
+\begin{align}
+\|\mathbf{v}_u(t)\| &\leq v_{\max}=10\,\mathrm{m/s},\\
+\|\mathbf{v}_u(t+1)-\mathbf{v}_u(t)\|/\Delta t &\leq a_{\max}=2\,\mathrm{m/s^2},
+\end{align}
+which prevents unrealistic instant repositioning in the narrow assembly-line corridor.
+
+\subsection{Reliable Scheduling Problem}
+
+For each task, the scheduler selects exactly one mode: direct execution, relay recovery, cache recovery, local execution, or dropping. The binary decision variables are
+\[
+x_{n,t}^{loc},\quad x_{n,g,t}^{dir},\quad
+x_{n,u,g,t}^{rel},\quad x_{n,u,t}^{cache},\quad
+x_{n,t}^{drop}\in\{0,1\}.
+\]
+The mode selection constraint is
+\begin{equation}
+x_{n,t}^{loc}+x_{n,t}^{drop}
++\sum_g x_{n,g,t}^{dir}
++\sum_{u,g}x_{n,u,g,t}^{rel}
++\sum_u x_{n,u,t}^{cache}=1.
+\end{equation}
+
+The mode-specific completion delay is linked to the selected decision by
+\begin{equation}
+\begin{aligned}
+\tau_{n,t}^{total}
+&=x_{n,t}^{loc}\tau_{n,t}^{loc}
++\sum_g x_{n,g,t}^{dir}\tau_{n,g,t}^{dir} \\
+&+\sum_{u,g}x_{n,u,g,t}^{rel}\tau_{n,u,g,t}^{rel}
++\sum_u x_{n,u,t}^{cache}\tau_{n,u,g^\star,t}^{cache},
+\end{aligned}
+\end{equation}
+where \(g^\star\) is the forwarding gateway selected for the cached task. If a task is dropped, its completion indicator is set to zero and its delay penalty is not counted as a successful completion delay.
+
+A task is successful only if the selected mode completes before the deadline:
+\[
+s_{n,t}=\mathbb{I}\left(\tau_{n,t}^{total}\leq T_{n,t}\right).
+\]
+For diagnostic evaluation, a task is marked as a hard blockage case when the current direct outage is expected to last beyond the task deadline and local execution also cannot complete in time:
+\begin{equation}
+h_{n,t}=
+\mathbb{I}\left(\mathrm{ABD}_{n,q(t)}>T_{n,t},\ \tau_{n,t}^{loc}>T_{n,t}\right),
+\end{equation}
+where \(q(t)\) is the outage episode containing slot \(t\). Such a task would be infeasible without relay or cache recovery.
+The objective is to minimize the long-term scheduling cost while satisfying the average recovery-energy budget:
+\begin{equation}
+\min \quad
+\limsup_{T\rightarrow\infty}\frac{1}{T}
+\sum_{t=1}^{T}\mathbb{E}\left[\mathrm{Cost}(t)\right],
+\end{equation}
+subject to
+\begin{equation}
+\limsup_{T\rightarrow\infty}\frac{1}{T}
+\sum_{t=1}^{T}\mathbb{E}\left[E_u(t)\right]\leq E_{avg}.
+\end{equation}
+Here \(\mathrm{Cost}(t)\) includes normalized completion delay for successful tasks and a priority-aware penalty for dropped tasks. This formulation avoids fixed manual weights between delay and recovery energy; the online trade-off is controlled later by the Lyapunov parameter \(V\).
+The main feasibility constraints are
+\begin{align}
+x_{n,g,t}^{dir} &\leq a_{n,g}(t),\\
+x_{n,g,t}^{dir} &\leq 1-\eta_{n,t}^{sw},\\
+x_{n,u,g,t}^{rel} &\leq b_{n,u,g}(t),\\
+x_{n,g,t}^{dir} &=0,\quad \text{if } \sum_{b\in\mathcal{B}}o_{n,g}^{b}(t)>0,\\
+\tau_{n,t}^{total} &\leq T_{n,t}\quad \text{if }s_{n,t}=1,\\
+\sum_n f_{n,g,t} &\leq F_g^{\max},\quad \forall g,t,\\
+S_u(t)+\sum_n x_{n,u,t}^{cache}D_{n,t} &\leq S_u^{\max},\quad \forall u,t,\\
+E_u^{remain}(t) &\geq E_u^{min},\quad \forall u,t.
+\end{align}
+
+The resulting problem is a mixed-integer scheduling problem with coupled mobile blockage, service-window sufficiency, gateway workload, cache capacity, task deadline, and recovery-energy constraints. Solving it exactly at every slot is computationally expensive, which motivates the structured online scheduling framework developed in the next section.
+
+\section{Service-Window Recovery Scheduling Framework}\label{proposed-framework}
+
+The mixed-integer problem in Section~\ref{system-model-and-problem-formulation} is not suitable for exact slot-level solution because blocker motion, direct service windows, gateway backlogs, cache occupancy, platform position, and recovery energy evolve jointly.
+We therefore develop the Service-Window Recovery Scheduler (SWRS), which converts the original coupled problem into an online feasible-action comparison.
+The operating principle is deliberately conservative: SWRS uses direct execution whenever a gateway can satisfy the service-window and deadline constraints, and invokes relay/cache recovery only for service-window-insufficient tasks that remain recoverable within their deadline slack.
+
+\subsection{Virtual Queue for Recovery Energy}
+
+SWRS enforces the long-term recovery-energy budget through a virtual energy-deficit queue:
+\begin{equation}
+Z(t+1)=\max\left[Z(t)+E_u(t)-E_{avg},0\right],
+\end{equation}
+where \(E_u(t)\) is the movement, hovering, relay-transmission, and cache-storage energy consumed by the recovery platform in slot \(t\), and \(E_{avg}\) is the target average recovery-energy budget.
+A larger \(Z(t)\) indicates that recent recovery actions have exceeded the target budget and makes subsequent recovery decisions less attractive.
+
+At slot \(t\), SWRS chooses the feasible platform motion and task-dispatch action that minimizes the following surrogate:
+\begin{equation}
+\min \quad V\cdot \mathrm{Cost}(t)+Z(t)\cdot E_u(t),
+\label{eq:dpp}
+\end{equation}
+where \(V>0\) is the only performance-control parameter.
+\(\mathrm{Cost}(t)\) aggregates normalized completion-delay costs and priority-aware drop penalties:
+\begin{equation}
+\mathrm{Cost}(t)=
+\sum_{k\in\mathcal{K}(t)}
+\left[
+s_k\frac{\rho_k\tau_k}{T_k}
++(1-s_k)\rho_k C_{drop}
+\right].
+\end{equation}
+Here, \(s_k\) is the completion indicator, \(\tau_k\) is the selected completion delay, \(T_k\) is the task deadline, \(\rho_k\) is the task priority, and \(C_{drop}\) is the drop penalty.
+Increasing \(V\) makes the scheduler more willing to spend recovery energy to reduce delay and avoid drops.
+An increasing \(Z(t)\) provides negative feedback by penalizing recovery actions when the accumulated energy deficit is large.
+
+To justify this rule, let \(L(Z(t))=\frac{1}{2}Z^2(t)\) be the Lyapunov function and let
+\(\Delta(t)=\mathbb{E}[L(Z(t+1))-L(Z(t))\mid Z(t)]\) be the one-slot conditional drift.
+If \(0\leq E_u(t)\leq E_u^{\max}\), the queue update gives
+\begin{equation}
+\Delta(t)\leq B+Z(t)\mathbb{E}[E_u(t)-E_{avg}\mid Z(t)],
+\end{equation}
+where \(B=\frac{1}{2}[(E_u^{\max})^2+E_{avg}^2]\).
+Adding the scheduling penalty yields
+\begin{align}
+&\Delta(t)+V\mathbb{E}[\mathrm{Cost}(t)\mid Z(t)] \notag\\
+&\leq B+
+\mathbb{E}\!\left[V\mathrm{Cost}(t)+Z(t)E_u(t)\mid Z(t)\right]
+-Z(t)E_{avg}.
+\end{align}
+The terms \(B\) and \(-Z(t)E_{avg}\) are independent of the current action.
+Therefore, minimizing \eqref{eq:dpp} minimizes the action-dependent part of an upper bound on the drift-plus-penalty expression.
+
+\begin{theorem}
+Assume bounded one-slot cost, bounded recovery energy, and the existence of a stationary randomized policy that satisfies
+\(\mathbb{E}[E_u(t)]\leq E_{avg}-\epsilon\) for some \(\epsilon>0\) with average cost \(C^\star\).
+Then the SWRS drift-plus-penalty rule stabilizes the virtual energy-deficit queue and achieves the standard Lyapunov trade-off: the time-average cost is within \(O(1/V)\) of \(C^\star\), and the average virtual queue length is \(O(V)\).
+\end{theorem}
+
+\begin{proof}
+The drift bound above implies that SWRS chooses an action whose upper-bound surrogate is no larger than that of any feasible stationary randomized policy.
+Comparing the SWRS action with the stationary policy gives
+\(\Delta(t)+V\mathbb{E}[\mathrm{Cost}(t)\mid Z(t)]\leq B+VC^\star-\epsilon Z(t)\).
+Summing this inequality over time and telescoping the Lyapunov terms yields bounded time-average queue backlog and the \(O(1/V)\)--\(O(V)\) cost--queue trade-off.
+\end{proof}
+
+\subsection{Blockage Prediction and Recovery Targeting}
+
+SWRS also needs a compact short-horizon estimate of which terminals are likely to require recovery assistance.
+For a terminal--gateway pair \((n,g)\), future blockage is predicted from the moving-blocker trajectory:
+\[
+\hat{\mathbf{p}}_b(t+\ell\Delta t)=\mathbf{p}_b(t)+\ell\mathbf{v}_b(t)\Delta t,\quad \ell=1,\ldots,L.
+\]
+A terminal is marked as recovery-risky if the predicted blocker position intersects all useful terminal--gateway segments within the look-ahead window or if \(\eta_{n,t}^{sw}=1\).
+The risky terminals generate a small target library consisting of the current platform position, the standby position, the risk-weighted centroid of the top \(M\) risky terminals, and the individual positions of these terminals.
+For each target, SWRS propagates the next platform state under \(v_{\max}=10\) m/s and \(a_{\max}=2\) m/s\(^2\), evaluates the induced scheduling surrogate in \eqref{eq:dpp}, and selects the target with the smallest value.
+In an aircraft assembly workshop, the finite prediction window can be obtained from scheduled pulsating-line motion, AGV dispatch logs, robot-controller states, or a digital-twin tracking layer.
+The framework does not require perfect long-horizon prediction because only blocker positions within \(L\) slots are used to rank risky terminals and admit cache candidates.
+The sensitivity to \(L\) is therefore evaluated explicitly in the simulation section.
+
+\subsection{Service-Window Recovery Decision Rule}
+
+SWRS performs cache maintenance before admitting new tasks.
+Expired cached tasks are removed and counted as deadline failures.
+The remaining cached tasks are sorted by earliest deadline first, with task priority used as a tie-breaker.
+A cached task is forwarded only if a platform--gateway link is rate-feasible and the remaining deadline can cover forwarding, gateway queueing, and computation.
+
+For each newly arrived task, SWRS first checks \(\eta_{n,t}^{sw}\).
+If the direct service window is sufficient, SWRS selects the best direct gateway candidate that satisfies the deadline.
+If the direct service window is insufficient, SWRS enters recovery mode.
+Relay recovery candidates are checked first because they can complete immediately without consuming future waiting slack.
+If relay recovery is currently infeasible but the task still has enough slack, cache recovery candidates are evaluated using the finite look-ahead window \(L\).
+Local execution is retained as a zero-recovery-energy fallback when it can meet the deadline.
+Dropping is selected when no execution or recovery mode is feasible, or when all feasible recovery modes are too costly under the current \(Z(t)\).
+
+Among modes that pass the service-window and deadline checks, the selected candidate minimizes \(V\cdot \mathrm{Cost}+Z(t)\cdot E\).
+Direct and local execution have zero recovery-energy cost.
+Relay candidates include forwarding transmission energy, whereas cache candidates include estimated forwarding energy and cache-storage energy.
+This rule preserves the service-window logic while allowing the scheduler to become more aggressive when \(Z(t)\) is low and more conservative when accumulated recovery energy is high.
+
+\begin{algorithm}[t]
+\caption{SWRS: Service-Window Recovery Scheduling}
+\label{alg:swrs}
+\begin{algorithmic}[1]
+\Require Terminal set \(\mathcal{N}\), gateway set \(\mathcal{G}\), mobile blockers \(\mathcal{B}\), recovery-platform state, task queues, \(V\), \(E_{avg}\), \(L\)
+\Ensure Scheduling decisions and task completion states
+\For{each slot \(t\)}
+  \State Update terminal states, gateway queues, recovery-platform state, and mobile-blocker positions
+  \State Detect blocked terminal--gateway links using \(o_{n,g}^{b}(t)\)
+  \State Update direct and assisted link feasibility \(a_{n,g}(t)\) and \(b_{n,u,g}(t)\)
+  \State Estimate direct service windows \(W_{n,g}(t,T_{n,t})\)
+  \State Predict mobile-blocker intersections within look-ahead window \(L\)
+  \State Generate candidate recovery targets from service-window-insufficient or predicted-risky tasks
+  \State Select the recovery target minimizing \eqref{eq:dpp}
+  \State Remove expired cached tasks
+  \State Forward feasible cached tasks in earliest-deadline-first order
+  \State Collect newly arrived tasks
+  \For{each new task in deadline-priority order}
+    \If{\(\eta_{n,t}^{sw}=0\)}
+      \State Select the best deadline-feasible direct execution candidate
+    \Else
+      \State Build relay-recovery candidates
+      \State Build cache-recovery candidates if relay is infeasible and slack remains
+      \State Add local fallback and drop candidates
+      \State Select the feasible candidate minimizing \eqref{eq:dpp}
+    \EndIf
+    \State Update gateway queue, cache state, recovery energy, and task state
+  \EndFor
+  \State Update \(Z(t+1)=\max[Z(t)+E_u(t)-E_{avg},0]\)
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Complexity Analysis}
+
+In each slot, geometry-based blockage detection costs \(O(NGB)\).
+Updating direct and assisted link feasibility costs \(O(NG+NUG)\).
+Risk scoring costs \(O(N)\), and task ordering costs \(O(N\log N)\).
+Candidate evaluation checks at most \(G\) direct gateway candidates and \(UG\) relay-recovery candidates for each task.
+The resulting per-slot complexity is
+\begin{equation}
+O\!\left(NGB+NG+N\log N+N(G+UG)\right).
+\end{equation}
+For the single-platform case, this reduces to
+\begin{equation}
+O\!\left(NGB+NG+N\log N\right),
+\end{equation}
+which is suitable for online scheduling when the numbers of gateways and mobile blockers are moderate.
+
+\section{Simulation Setup and Results}\label{simulation-setup}
+
+This section evaluates whether SWRS can preserve deadline-constrained bit delivery when metal-induced service outages persist beyond the direct-service window. The evaluation is organised around three claims. First, persistent blockage should be assessed at bit level, because lost service windows remove data volume rather than only task counts. Second, recovery should be judged jointly by completion, recovered-bit contribution, and energy spent per recovered Mbit. Third, the scheduler should remain stable as average blockage duration (ABD), task-deadline tightness, Lyapunov control, and prediction-window length vary.
+
+We simulate a \(50\,\mathrm{m}\times 50\,\mathrm{m}\) aircraft pulsating assembly area with 40 floor-level terminals, four pillar-mounted gateways, one low-altitude recovery platform, and moving metallic blockers. The blockers represent fuselage sections, tooling, mobile robots, AGVs, component carriers, and movable fixtures following straight workshop paths. A terminal--gateway link is treated as blocked when its line segment intersects the effective metal-blockage region of at least one moving object. The same traffic and blockage traces are used for all methods in each comparison, so the reported differences are attributable to scheduling and recovery decisions rather than to workload variation.
+
+\subsection{Simulation Setup and Metrics}
+
+Table~\ref{tab:simulation-parameters} lists the default parameters for the persistence tests. The terminal, recovery-platform, and gateway heights follow the layered industrial layout in Fig.~\ref{fig:architecture}: terminals are located at 0--1.5 m, the platform operates inside the 3--8 m safety corridor, and gateways are fixed at 5--6 m. Unless otherwise stated, each result is reported as mean \(\pm\) standard deviation over five random seeds and 500 slots.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Default simulation parameters for the persistence-oriented evaluation.}
+\label{tab:simulation-parameters}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.43\linewidth}>{\raggedright\arraybackslash}p{0.52\linewidth}@{}}
+\toprule
+Parameter & Default value or range \\
+\midrule
+Industrial area & \(50\times 50\,\mathrm{m}^2\) \\
+Slot duration & \(\Delta t=0.1\,\mathrm{s}\) \\
+Terminals / gateways / recovery platforms & 40 / 4 / 1 \\
+Mobile blockers & Default setting plus density sweep for ABD stress \\
+Blocker dynamics & Fixed speed in persistence tests; density or radius controls ABD \\
+Layered heights & terminals 0--1.5 m, platform 3--8 m, gateways 5--6 m \\
+Platform maximum speed / acceleration & 10 m/s / 2 m/s\(^2\) \\
+Platform cache capacity & 2400 Mbit \\
+Cache look-ahead window & \(L=10\) slots by default \\
+Task arrival process & measurement-informed synthetic with hotspot and burst structure \\
+Task data size / CPU cycles & 10--60 Mbit / 1--2 Gcycles \\
+Task deadline & 1.5--2.5 s by default; swept in deadline-tolerance tests \\
+Terminal local CPU & 0.25--0.5 GHz \\
+Gateway CPU capacity & 20--60 GHz \\
+Link bandwidth & 20 MHz per active link \\
+Terminal/platform transmit power & 0.2 W / 1 W \\
+Platform hover / movement / storage energy & 120 W / 25 J/m / \(10^{-5}\) J/(Mbit\(\cdot\)s) \\
+NLoS attenuation factor & \(\chi_{\mathrm{NLoS}}=0.1\), varied in sensitivity diagnostics \\
+Minimum rate \(R^{\min}\) & 20 Mbps \\
+Lyapunov \(V\) values & 10 by default; swept in mechanism tests \\
+Average energy budget \(E_{avg}\) & 12.5 J/slot, including hovering baseline \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Task arrivals follow the industrial-flow pattern introduced in Section~\ref{system-model-and-problem-formulation}. Terminals are not uniformly loaded, and short bursts occur around inspection, alignment, and traceability events. This traffic model is held fixed across baselines within each seed.
+
+Task-count metrics are insufficient for persistent blockage, because a scheduler may complete many small tasks while dropping a large fraction of generated data. We therefore track the final fate of every generated bit. Let \(B_{\mathrm{gen}}\) be the total generated task bits, and let \(B_{\mathrm{dir}}\), \(B_{\mathrm{loc}}\), \(B_{\mathrm{rel}}\), \(B_{\mathrm{cache}}\), and \(B_{\mathrm{drop}}\) denote bits completed by direct execution, local execution, relay recovery, cache recovery, and dropping, respectively. The successful bit volume is
+\begin{equation}
+B_{\mathrm{succ}}=B_{\mathrm{dir}}+B_{\mathrm{loc}}+B_{\mathrm{rel}}+B_{\mathrm{cache}}.
+\end{equation}
+The three primary metrics are task-bits completion ratio (TBCR), recovery gain in bits (RGB), and energy per recovered bit (EpB):
+\begin{align}
+\mathrm{TBCR} &= \frac{B_{\mathrm{succ}}}{B_{\mathrm{gen}}},\\
+\mathrm{RGB} &= \frac{B_{\mathrm{rel}}+B_{\mathrm{cache}}}{B_{\mathrm{succ}}},\\
+\mathrm{EpB} &= \frac{E_{\mathrm{rec}}}{B_{\mathrm{rel}}+B_{\mathrm{cache}}}.
+\end{align}
+TBCR measures delivered data volume before deadlines. RGB measures the share of successful traffic supplied by relay/cache recovery after direct windows become unavailable. EpB measures the recovery energy spent per recovered Mbit. Task completion ratio (TCR), priority-weighted TCR (PTCR), blockage recovery ratio (BRR), queue length, runtime, and cache-forwarding success are reported only as diagnostic quantities.
+
+The baselines separate the effects of recovery availability, platform mobility, caching, and energy-aware control. \textbf{Proposed SWRS} combines service-window checking with a Lyapunov recovery-energy queue. \textbf{Greedy Relay/Cache Recovery} uses the same relay/cache actions but greedily selects feasible low-delay or high-priority tasks. \textbf{Greedy Mobile Recovery} moves the platform toward disconnected high-risk terminals and greedily relays feasible tasks. \textbf{Relay Recovery Only} disables cache recovery. \textbf{Static Recovery Relay} replaces the aerial platform with a fixed infrastructure relay affected by the same blockage geometry. \textbf{Fixed Recovery Platform} keeps the platform stationary while retaining relay/cache capability. \textbf{No Recovery} allows direct and local execution only. \textbf{Direct Service Only} permits only terminal--gateway execution.
+
+\subsection{Overall Efficiency and Ablation Results}
+
+The main ablation shows that SWRS preserves the recovered bit volume of greedy recovery while using substantially less recovery energy. As shown in Table~\ref{tab:baseline-bit-results}, SWRS delivers \(74.0\%\) of generated bits, compared with \(29.3\%\) for No Recovery and \(28.5\%\) for Direct Service Only. Its RGB reaches \(67.8\%\), indicating that most successfully delivered traffic is supplied by recovery once direct terminal--gateway windows fail. At the same time, SWRS reduces EpB from \(0.08\) J/Mbit under Greedy Relay/Cache Recovery and \(0.09\) J/Mbit under Greedy Mobile Recovery to \(0.06\) J/Mbit. The corresponding recovery-energy reduction is \(26.7\%\) relative to Greedy Relay/Cache Recovery and \(32.1\%\) relative to Greedy Mobile Recovery.
+
+The fixed-platform variant performs close to SWRS in this compact \(50\,\mathrm{m}\times 50\,\mathrm{m}\) layout. This result indicates that the dominant default gain comes from the elevated recovery link and energy-aware scheduling rather than from movement alone. By contrast, the Static Recovery Relay remains near the no-recovery baselines, which shows that merely adding a fixed relay affected by the same metal blockage geometry is not sufficient.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Comprehensive bit-level ablation results per 500-slot run, reported as mean \(\pm\) standard deviation over identical traffic and blockage traces.}
+\label{tab:baseline-bit-results}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & TBCR (\%) & RGB (\%) & EpB (J/Mbit) & Delay (s) & Recovery energy (J) \\
+\midrule
+\textbf{Proposed SWRS} & 74.0$\pm$11.1 & 67.8$\pm$11.0 & 0.06$\pm$0.02 & 1.67$\pm$0.13 & 6266.8$\pm$43.1 \\
+Greedy Relay/Cache Recovery & 73.9$\pm$11.1 & 67.2$\pm$11.8 & 0.08$\pm$0.03 & 1.69$\pm$0.14 & 8550.4$\pm$239.3 \\
+Greedy Mobile Recovery & 73.9$\pm$11.1 & 66.2$\pm$12.3 & 0.09$\pm$0.03 & 1.68$\pm$0.14 & 9223.4$\pm$668.7 \\
+Relay Recovery Only & 73.9$\pm$11.1 & 67.2$\pm$11.8 & 0.08$\pm$0.03 & 1.69$\pm$0.14 & 8550.4$\pm$239.3 \\
+Static Recovery Relay & 30.0$\pm$7.1 & 6.1$\pm$2.7 & 0.00$\pm$0.00 & 1.08$\pm$0.50 & 7.9$\pm$2.3 \\
+Fixed Recovery Platform & 73.9$\pm$11.1 & 67.2$\pm$11.9 & 0.06$\pm$0.02 & 1.68$\pm$0.14 & 6239.3$\pm$74.2 \\
+No Recovery & 29.3$\pm$7.5 & 0.0$\pm$0.0 & 0.00$\pm$0.00 & 1.01$\pm$0.48 & 0.0$\pm$0.0 \\
+Direct Service Only & 28.5$\pm$7.7 & 0.0$\pm$0.0 & 0.00$\pm$0.00 & 0.97$\pm$0.51 & 0.0$\pm$0.0 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Fig.~\ref{fig:bit-flow-ablation} explains where the completion gain comes from. Without recovery, No Recovery drops about \(159.8\) Gbit per run, and Direct Service Only drops about \(161.6\) Gbit. SWRS reduces the dropped volume to \(58.8\) Gbit by recovering \(115.4\) Gbit through the platform. The gain is therefore not a cosmetic increase in task counts; it is a direct conversion of blocked data volume into recovered delivered bits.
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{experiments/results/fig4_bit_flow_ablation.pdf}
+{\includegraphics[width=0.92\textwidth]{experiments/results/fig4_bit_flow_ablation.pdf}}
+{\missingfigure{Fig. 4 placeholder: bit-flow ablation decomposition. Use stacked bars for direct, local, relay, cache, and dropped bits.}}
+\caption{Bit-flow decomposition across recovery baselines. Each bar partitions generated task bits into direct-completed, local-completed, relay-recovered, cache-recovered, and dropped bits.}
+\label{fig:bit-flow-ablation}
+\end{figure*}
+
+\subsection{Blockage Persistence and Service-Window Recovery}
+
+SWRS remains stable as blockage persistence increases, whereas direct-service baselines collapse. We vary the number of moving blockers while keeping blocker speed fixed, because speed alone can shorten individual obstruction episodes and is therefore an unreliable proxy for persistence. Across the sweep in Fig.~\ref{fig:persistence-stress}, mean ABD increases from \(9.2\) s to \(28.9\) s. Over the same range, No Recovery falls from \(56.5\%\) to \(7.2\%\) TBCR, while SWRS remains close to \(74\%\). The recovery share of SWRS rises from \(28.3\%\) to \(93.2\%\), and EpB falls from \(0.137\) to \(0.042\) J/Mbit. This pattern shows that the scheduler compensates for shrinking direct-service windows by shifting traffic into recovery rather than by spending more energy per recovered bit.
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{experiments/results/fig5_persistence_stress.pdf}
+{\includegraphics[width=0.92\textwidth]{experiments/results/fig5_persistence_stress.pdf}}
+{\missingfigure{Fig. 5 placeholder: persistence stress curves. Plot TBCR, RGB, and EpB versus mean or p95 ABD.}}
+\caption{Persistence stress under increasing average blockage duration. The x-axis is ABD rather than instantaneous blocker speed. Panels report TBCR, RGB, and EpB for SWRS and representative non-overlapping recovery baselines; the complete ablation is reported in Table~\ref{tab:baseline-bit-results}.}
+\label{fig:persistence-stress}
+\end{figure*}
+
+Fig.~\ref{fig:service-window-recovery} makes this substitution explicit for SWRS. As mean ABD increases, direct-completed traffic falls from \(120.2\) Gbit to \(10.2\) Gbit per run. Relay-recovered traffic increases from \(48.1\) Gbit to \(156.0\) Gbit, while dropped traffic remains near \(58\)--\(59\) Gbit over the same sweep. Cache recovery is negligible in this default persistence sweep, so cache-specific behaviour is isolated later in the prediction-window diagnostic. The service-window mechanism is therefore clear: persistent blockage removes direct opportunities, and SWRS replaces them primarily with relay recovery under the default parameters.
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{experiments/results/fig6_service_window_recovery.pdf}
+{\includegraphics[width=0.92\textwidth]{experiments/results/fig6_service_window_recovery.pdf}}
+{\missingfigure{Fig. 6 placeholder: service-window recovery composition. Use stacked areas or stacked bars for successful direct, local, relay, and cache bits as ABD increases.}}
+\caption{Service-window recovery composition for SWRS as blockage persistence increases. The stacked areas show how direct, local, relay, and cache bits contribute to successful delivery under different ABD levels, while the dashed curve reports dropped bits.}
+\label{fig:service-window-recovery}
+\end{figure*}
+
+\subsection{Deadline Tolerance and Hard-Case Recovery}
+
+The deadline sweep tests whether recovery still works when direct outage intervals are longer than the task deadline. To isolate this effect, blocker trajectories, terminal layout, task arrivals, data sizes, and CPU-cycle demands are fixed while only the task-deadline range is varied. Fig.~\ref{fig:deadline-hardcase} reports hard-case bit recovery as a function of \(\mathrm{ABD}/D\). The vertical boundary \(\mathrm{ABD}/D=1\) marks the point at which direct service is unavailable for longer than the deadline. In all tested settings, \(\mathrm{ABD}/D\) exceeds one, so direct service alone cannot satisfy the hard cases.
+
+SWRS recovers \(72.0\%\)--\(100.0\%\) of hard-case bits across the deadline sweep. Greedy Relay/Cache Recovery remains around \(69.4\%\)--\(73.1\%\), and Static Recovery Relay stays below \(2.2\%\). These results show that the advantage of SWRS is most visible when blocked tasks have enough recovery opportunity but too little direct-service time.
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{experiments/results/fig7_deadline_hardcase.pdf}
+{\includegraphics[width=0.92\textwidth]{experiments/results/fig7_deadline_hardcase.pdf}}
+{\missingfigure{Fig. 7 placeholder: deadline tolerance and hard-case recovery. Plot hard-case recovery versus ABD/deadline and optionally a heatmap over ABD and deadline.}}
+\caption{Deadline tolerance under fixed blockage trajectories. Hard-case recovery measures the fraction of bits recovered by relay/cache modes when the direct outage duration exceeds the task deadline and local execution is also infeasible. Representative recovery baselines are shown to avoid redundant overlapping curves, with the full method set summarized in Table~\ref{tab:baseline-bit-results}.}
+\label{fig:deadline-hardcase}
+\end{figure*}
+
+\subsection{Lyapunov Control of Recovery Efficiency}
+
+The Lyapunov sweep shows that the default configuration lies on a stable efficiency plateau. Fig.~\ref{fig:lyapunov-efficiency} reports TBCR, delay, and EpB as \(V\) increases from 1 to 40. TBCR remains within a narrow range of \(73.97\%\)--\(74.17\%\), while average delay decreases slightly from \(1.683\) s to \(1.672\) s. EpB stays close to \(0.058\)--\(0.059\) J/Mbit. The result indicates that SWRS is not highly sensitive to the exact \(V\) value under the default energy budget; instead, the virtual queue keeps recovery decisions in a near-stationary operating region.
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{experiments/results/fig8_lyapunov_efficiency.pdf}
+{\includegraphics[width=0.92\textwidth]{experiments/results/fig8_lyapunov_efficiency.pdf}}
+{\missingfigure{Fig. 8 placeholder: Lyapunov recovery-efficiency trade-off. Plot TBCR, delay, and EpB across V; include Z(t) trace as an inset or supplementary panel if needed.}}
+\caption{Lyapunov control of recovery efficiency. The parameter \(V\) tunes the balance between task urgency and recovery-energy drift; TBCR, delay, and EpB show whether this tuning changes completion or recovered-bit energy efficiency.}
+\label{fig:lyapunov-efficiency}
+\end{figure*}
+
+\subsection{Prediction-Window Robustness}
+
+The prediction-window diagnostic tests whether performance depends on optimistic cache forecasting. We sweep the look-ahead window \(L\) in a cache-stress setting with larger task sizes and lower platform--gateway forwarding power. Fig.~\ref{fig:lookahead-robustness} compares SWRS with a cache-only diagnostic baseline. SWRS maintains about \(85.1\%\) TBCR and \(0.046\) J/Mbit EpB for all tested \(L\) values. In contrast, the cache-only baseline falls from \(69.8\%\) to \(66.6\%\) TBCR as \(L\) increases from 0 to 30 slots, while its EpB rises from \(0.112\) to \(0.247\) J/Mbit.
+
+The cache-only curve explains why a longer prediction window is not automatically helpful. Waiting for a later forwarding opportunity can consume deadline slack, especially when forwarding power is weak. SWRS avoids this failure mode in the tested regime by relying on feasible immediate recovery rather than forcing cache admission. The result therefore weakens the concern that the proposed scheduler depends on an oracle-like long-horizon predictor.
+
+\begin{figure*}[t]
+\centering
+\IfFileExists{experiments/results/fig9_lookahead_robustness.pdf}
+{\includegraphics[width=0.92\textwidth]{experiments/results/fig9_lookahead_robustness.pdf}}
+{\missingfigure{Fig. 9 placeholder: prediction-window robustness. Plot TBCR, cache-recovered bits, and EpB versus look-ahead window L.}}
+\caption{Robustness to the finite blockage-prediction window in a cache-stress diagnostic scenario. The look-ahead window \(L\) affects cache admission and delayed forwarding; the comparison with a cache-only diagnostic baseline shows whether performance depends on long-horizon cache forecasting.}
+\label{fig:lookahead-robustness}
+\end{figure*}
+
+\subsection{Practical Discussion and Limitations}
+
+The simulation is intended to evaluate scheduling decisions under persistent service-window closure, not to reproduce the full electromagnetic behaviour of a specific workshop. Metallic fuselage sections and tooling may create reflection, diffraction, shadowing, and local fading effects that are more complex than the effective LoS/NLoS abstraction used here. A deployment study should therefore calibrate \(\chi_{\mathrm{NLoS}}\), \(R^{\min}\), and effective blocker radius from site measurements. Because the same channel abstraction and minimum-rate rule are applied to all baselines, the comparative conclusions remain focused on recovery scheduling rather than on site-specific propagation.
+
+The current evaluation also uses one recovery platform in a predefined 3--8 m safety corridor. This setting isolates the service-window recovery mechanism, but longer assembly lines may require multiple platforms, handover, collision avoidance, and localisation-error margins. These extensions can reuse the same bit-level recovery metrics and Lyapunov energy queue, while adding multi-platform assignment and safety constraints to the feasible-action set.
+
+Finally, the cache contribution is scenario dependent. Cache recovery is negligible in the default persistence sweep but becomes informative in the cache-stress diagnostic. This behaviour is useful rather than problematic: it shows that SWRS does not force caching when immediate relay recovery is more efficient, and that cache admission should be evaluated under explicit forwarding-power and deadline-slack conditions.
+
+\section{Conclusion}\label{conclusion}
+
+This paper investigated reliable edge execution recovery for aircraft pulsating assembly lines under mobility-induced service-window interruption. Unlike conventional mobility-aware MEC models that mainly treat mobility as user movement, channel variation, or handover, this work modeled aircraft fuselage sections, metallic tooling, and mobile industrial objects as dynamic blockers that can make terminal--gateway service windows insufficient before task deadlines. A low-altitude mobile relay/cache platform was abstracted as a finite recovery resource rather than as the main optimization target. The proposed SWRS uses service-window checking and Lyapunov drift-plus-penalty optimization to choose among direct execution, relay recovery, cache recovery, local execution, and task dropping with a single control parameter \(V\).
+
+The revised evaluation focuses on blockage persistence and bit-level recovery rather than instantaneous blocker speed alone. TBCR measures how much generated data is delivered before deadlines, RGB measures how much successful traffic is recovered by relay/cache modes, and EpB measures the energy spent per recovered Mbit. The persistence stress tests show how direct-completed bits shrink as average blockage duration grows, how relay recovery compensates for closed service windows under the default parameters, and how SWRS behaves when \(ABD>D\) and local execution also misses the deadline. The cache-stress diagnostic further shows that cache admission should be used only when forwarding power and deadline slack make delayed forwarding worthwhile. The Lyapunov sweep indicates a stable efficiency plateau under the default energy budget rather than strong sensitivity to the exact \(V\) value. These results support service-window recovery scheduling for reliable industrial edge execution under persistent metal blockage.
+
+Future work will consider multi-platform coordination, real-world industrial channel measurements, and integration with digital-twin-based blockage prediction.
+
+\section*{Funding}
+This work was partly supported by the National Key Research and Development Program of China under Grant Nos. 2024YFD2400200 and 2024YFD2400204. This work was supported in part by the Science and Technology Development Program for the Two Zones under Grant 2023LQ02004.
+
+\bibliographystyle{cas-model2-names}
+\bibliography{references}
+
+\end{document}
